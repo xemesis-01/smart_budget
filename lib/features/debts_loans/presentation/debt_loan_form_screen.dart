@@ -120,7 +120,7 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
               const Text('Type de dossier', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _type,
+                initialValue: _type,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
                   filled: true,
