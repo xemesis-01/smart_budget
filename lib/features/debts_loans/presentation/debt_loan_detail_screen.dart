@@ -205,14 +205,6 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
             : _dossier.isOverdue
                 ? 'En retard'
                 : 'En cours';
-    final statusColor = _dossier.isAbandoned
-        ? const Color(0xFF64748B)
-        : _dossier.isCompleted
-            ? const Color(0xFF16A34A)
-            : _dossier.isOverdue
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF2563EB);
-
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
