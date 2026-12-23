@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -8,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'tables/wallets.dart';
 import 'tables/transactions.dart';
+import 'tables/savings_goals.dart';
+import 'tables/savings_transactions.dart';
 
 part 'app_database.g.dart';
 
@@ -15,14 +16,30 @@ part 'app_database.g.dart';
   tables: [
     Wallets,
     Transactions,
+    SavingsGoals,
+    SavingsTransactions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.createTable(savingsGoals);
+            await m.createTable(savingsTransactions);
+          }
+        },
+      );
 }
+
 final AppDatabase appDatabase = AppDatabase();
 
 LazyDatabase _openConnection() {
@@ -36,4 +53,3 @@ LazyDatabase _openConnection() {
     return NativeDatabase.createInBackground(file);
   });
 }
-
