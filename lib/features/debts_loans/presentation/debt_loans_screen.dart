@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
+import 'debt_loan_form_screen.dart';
 
 class DebtLoansScreen extends StatefulWidget {
   const DebtLoansScreen({super.key});
@@ -86,6 +87,13 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreateForm,
+        backgroundColor: const Color(0xFF1E3A8A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Nouveau dossier'),
+      ),
       body: FutureBuilder<void>(
         future: _loading,
         builder: (context, snapshot) {
@@ -119,6 +127,19 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
         },
       ),
     );
+  }
+
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DebtLoanFormScreen(
+          initialType: _tabs.index == 0 ? 'debt' : 'loan',
+        ),
+      ),
+    );
+    if (created == true && mounted) {
+      setState(() => _loading = _load());
+    }
   }
 
   Widget _dossierList(List<DebtLoanRecord> records, {required bool isDebt}) {
