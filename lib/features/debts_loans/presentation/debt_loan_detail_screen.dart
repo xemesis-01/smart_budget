@@ -73,7 +73,6 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
   Future<void> _addRepayment() async {
     final amountController = TextEditingController();
     final noteController = TextEditingController();
-    bool linkWallet = false;
     int? selectedWalletId;
 
     final confirmed = await showDialog<bool>(
@@ -107,40 +106,39 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: linkWallet,
-                  onChanged: _wallets.isEmpty
-                      ? null
-                      : (value) => setDialogState(() {
-                            linkWallet = value ?? false;
-                            if (!linkWallet) selectedWalletId = null;
-                          }),
-                  title: Text(_dossier.type == 'debt'
-                      ? 'Déduire d’un portefeuille'
-                      : 'Ajouter à un portefeuille'),
-                  controlAffinity: ListTileControlAffinity.leading,
+                Text(
+                  _dossier.type == 'debt'
+                      ? 'Déduire le remboursement de :'
+                      : 'Ajouter le remboursement à :',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                if (linkWallet) ...[
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedWalletId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Portefeuille'),
-                    items: _wallets.map((wallet) => DropdownMenuItem(
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  initialValue: selectedWalletId ?? 0,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Portefeuille'),
+                  items: [
+                    const DropdownMenuItem<int>(
+                      value: 0,
+                      child: Text('Sans portefeuille'),
+                    ),
+                    ..._wallets.map((wallet) => DropdownMenuItem<int>(
                       value: wallet.id,
                       child: Text('${wallet.name} — ${_money(wallet.balance)}'),
-                    )).toList(),
-                    onChanged: (value) => setDialogState(() => selectedWalletId = value),
+                    )),
+                  ],
+                  onChanged: (value) => setDialogState(
+                    () => selectedWalletId = value == null || value == 0 ? null : value,
                   ),
-                  if (_dossier.type == 'debt' && selectedWalletId != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Solde disponible : ${_money(_wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
+                ),
+                if (_dossier.type == 'debt' && selectedWalletId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Solde disponible : ${_money(_wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
-                ],
+                  ),
                 const SizedBox(height: 8),
                 const Text(
                   'Tu peux aussi enregistrer le remboursement sans portefeuille.',
@@ -159,10 +157,10 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                 final amount = int.tryParse(amountController.text.trim());
                 if (amount == null || amount <= 0 ||
                     amount > _dossier.remainingAmount ||
-                    (linkWallet && selectedWalletId == null)) {
+                    false) {
                   return;
                 }
-                if (_dossier.type == 'debt' && linkWallet &&
+                if (_dossier.type == 'debt' && selectedWalletId != null &&
                     _wallets.firstWhere((w) => w.id == selectedWalletId).balance < amount) {
                   return;
                 }
@@ -180,7 +178,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
         await _service.addRepayment(
           dossierId: _dossier.id,
           amount: int.parse(amountController.text.trim()),
-          walletId: linkWallet ? selectedWalletId : null,
+          walletId: selectedWalletId,
           description: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
         );
         await _load();
