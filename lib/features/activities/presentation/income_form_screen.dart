@@ -194,7 +194,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<int>(
-                      value: _selectedWalletId,
+                      initialValue: _selectedWalletId,
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                       ),
