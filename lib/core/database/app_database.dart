@@ -9,6 +9,8 @@ import 'tables/wallets.dart';
 import 'tables/transactions.dart';
 import 'tables/savings_goals.dart';
 import 'tables/savings_transactions.dart';
+import 'tables/debts_loans.dart';
+import 'tables/debt_loan_repayments.dart';
 
 part 'app_database.g.dart';
 
@@ -18,13 +20,15 @@ part 'app_database.g.dart';
     Transactions,
     SavingsGoals,
     SavingsTransactions,
+    DebtsLoans,
+    DebtLoanRepayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -35,6 +39,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 2) {
             await m.createTable(savingsGoals);
             await m.createTable(savingsTransactions);
+          }
+          if (from < 3) {
+            await m.createTable(debtsLoans);
+            await m.createTable(debtLoanRepayments);
           }
         },
       );
