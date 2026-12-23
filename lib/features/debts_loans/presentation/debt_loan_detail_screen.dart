@@ -331,10 +331,12 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
 
   Widget _repaymentTile(DebtLoanRepaymentRecord repayment) {
     final cancelled = repayment.status == 'cancelled';
+    final linkedWallets = _wallets.where((item) => item.id == repayment.walletId);
     final wallet = repayment.walletId == null
         ? 'Sans portefeuille'
-        : _wallets.where((item) => item.id == repayment.walletId).map((item) => item.name).firstOrNull
-            ?? 'Portefeuille associé';
+        : linkedWallets.isEmpty
+            ? 'Portefeuille associé'
+            : linkedWallets.first.name;
     return Card(
       color: Colors.white,
       elevation: 0,
