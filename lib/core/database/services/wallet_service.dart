@@ -60,9 +60,9 @@ class WalletService {
         COALESCE(
           SUM(
             CASE
-              WHEN t.type IN ('initial_balance', 'income')
+              WHEN t.type IN ('initial_balance', 'income', 'savings_transfer_in')
                 THEN t.amount
-              WHEN t.type = 'expense'
+              WHEN t.type IN ('expense', 'savings_transfer_out')
                 THEN -t.amount
               ELSE 0
             END
