@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'pin_service.dart';
 import '../../features/settings/presentation/lock_screen.dart';
+import '../../features/settings/presentation/change_pin_screen.dart';
 
 class AppLockGate extends StatefulWidget {
   final Widget child;
@@ -122,7 +123,22 @@ class _AppLockGateState extends State<AppLockGate>
           );
         }
 
-        if (snapshot.data == true && !isUnlocked) {
+        if (snapshot.data != true) {
+          return PopScope(
+            canPop: false,
+            child: ChangePinScreen(
+              onPinCreated: () {
+                setState(() {
+                  pinExists = Future<bool>.value(true);
+                  isUnlocked = true;
+                });
+                _startInactivityTimer();
+              },
+            ),
+          );
+        }
+
+        if (!isUnlocked) {
           return LockScreen(
             onUnlocked: () {
               setState(() {
