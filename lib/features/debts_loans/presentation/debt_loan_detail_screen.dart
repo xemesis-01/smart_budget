@@ -98,14 +98,6 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: noteController,
-                  maxLength: 200,
-                  decoration: const InputDecoration(
-                    labelText: 'Note (facultative)',
-                  ),
-                ),
-                const SizedBox(height: 4),
                 Text(
                   _dossier.type == 'debt'
                       ? 'Déduire le remboursement de :'
@@ -143,6 +135,15 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                 const Text(
                   'Tu peux aussi enregistrer le remboursement sans portefeuille.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: noteController,
+                  maxLength: 200,
+                  decoration: const InputDecoration(
+                    labelText: 'Description (facultative)',
+                    alignLabelWithHint: true,
+                  ),
                 ),
               ],
             ),
