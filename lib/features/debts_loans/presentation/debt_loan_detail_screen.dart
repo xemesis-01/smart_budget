@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../core/notifications/debt_loan_notification_service.dart';
 
 class DebtLoanDetailScreen extends StatefulWidget {
   final DebtLoanRecord dossier;
@@ -181,6 +182,11 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
           walletId: selectedWalletId,
           description: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
         );
+        try {
+          await DebtLoanNotificationService.instance.syncReminders();
+        } catch (_) {
+          // A notification issue must not affect the saved repayment.
+        }
         await _load();
         _message('Remboursement enregistré.');
       } catch (error) {
