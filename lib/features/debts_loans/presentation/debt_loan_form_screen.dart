@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
+import '../../../core/notifications/debt_loan_notification_service.dart';
 
 class DebtLoanFormScreen extends StatefulWidget {
   final String initialType;
@@ -72,6 +73,15 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
         dueDate: _dueDate,
         description: _descriptionController.text,
       );
+      if (_dueDate != null) {
+        try {
+          await DebtLoanNotificationService.instance.syncReminders(
+            requestPermission: true,
+          );
+        } catch (_) {
+          // A notification issue must not undo a saved dossier.
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
