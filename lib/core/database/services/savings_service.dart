@@ -1,8 +1,6 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
-import '../services/wallet_service.dart';
-
 class SavingsGoalBalance {
   final int id;
   final String name;
