@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
 import 'debt_loan_form_screen.dart';
+import 'debt_loan_detail_screen.dart';
 
 class DebtLoansScreen extends StatefulWidget {
   const DebtLoansScreen({super.key});
@@ -223,65 +224,82 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: const Color(0xFFFFEDD5),
-                  child: Text(
-                    record.personName.isEmpty ? '?' : record.personName[0].toUpperCase(),
-                    style: const TextStyle(color: Color(0xFF9A3412), fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(record.personName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(status, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600)),
-                ),
-              ],
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => DebtLoanDetailScreen(dossier: record),
             ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Montant initial', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
-                Text(_money(record.initialAmount), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Montant restant', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
-                Text(_money(record.remainingAmount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              ],
-            ),
-            if (record.dueDate != null) ...[
-              const SizedBox(height: 8),
+          );
+          if (mounted) setState(() => _loading = _load());
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  const Icon(Icons.event_outlined, size: 15, color: Color(0xFF64748B)),
-                  const SizedBox(width: 6),
-                  Text('Échéance : ${_date(record.dueDate!)}', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  CircleAvatar(
+                    backgroundColor: const Color(0xFFFFEDD5),
+                    child: Text(
+                      record.personName.isEmpty ? '?' : record.personName[0].toUpperCase(),
+                      style: const TextStyle(color: Color(0xFF9A3412), fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(record.personName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(status, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600)),
+                  ),
                 ],
               ),
-            ],
-            if (record.description != null && record.description!.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Montant initial', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  Text(_money(record.initialAmount), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Montant restant', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  Text(_money(record.remainingAmount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                ],
+              ),
+              if (record.dueDate != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.event_outlined, size: 15, color: Color(0xFF64748B)),
+                    const SizedBox(width: 6),
+                    Text('Échéance : ${_date(record.dueDate!)}', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  ],
+                ),
+              ],
+              if (record.description != null && record.description!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(record.description!, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+              ],
               const SizedBox(height: 8),
-              Text(record.description!, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Text('Voir le détail  ›',
+                    style: TextStyle(color: Color(0xFF2563EB), fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
