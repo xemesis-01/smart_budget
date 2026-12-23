@@ -6,11 +6,16 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/activities/presentation/activities_screen.dart';
 import '../../features/statistics/presentation/statistics_screen.dart';
 import '../../features/savings/presentation/savings_screen.dart';
+import '../../features/debts_loans/presentation/debt_loans_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
   routes: [
+    GoRoute(
+      path: '/debts-loans',
+      builder: (context, state) => const DebtLoansScreen(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return MainNavigationShell(
