@@ -268,6 +268,13 @@ class DebtLoanService {
       if (repayment.status == 'cancelled') {
         throw StateError('Ce remboursement est déjà annulé.');
       }
+      final dossier = await (database.select(database.debtsLoans)
+            ..where((d) => d.id.equals(repayment.debtLoanId)))
+          .getSingleOrNull();
+      if (dossier == null) throw StateError('Dossier introuvable.');
+      if (dossier.closedAt != null) {
+        throw StateError('Impossible d’annuler un remboursement après l’abandon du solde.');
+      }
 
       int? reversalId;
       if (repayment.walletId != null && repayment.walletTransactionId != null) {
@@ -353,15 +360,18 @@ class DebtLoanService {
           .get();
 
       for (final repayment in repayments) {
-        for (final transactionId in [
-          repayment.walletTransactionId,
-          repayment.cancellationTransactionId,
-        ]) {
-          if (transactionId == null) continue;
+        final transactionDescriptions = <int, String>{
+          if (repayment.walletTransactionId != null)
+            repayment.walletTransactionId!: '$label · dossier supprimé',
+          if (repayment.cancellationTransactionId != null)
+            repayment.cancellationTransactionId!:
+                'Annulation de $label · dossier supprimé',
+        };
+        for (final entry in transactionDescriptions.entries) {
           await (database.update(database.transactions)
-                ..where((t) => t.id.equals(transactionId)))
+                ..where((t) => t.id.equals(entry.key)))
               .write(TransactionsCompanion(
-            description: Value('$label · dossier supprimé'),
+            description: Value(entry.value),
           ));
         }
       }
