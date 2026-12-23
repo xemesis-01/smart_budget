@@ -156,8 +156,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
               onPressed: () {
                 final amount = int.tryParse(amountController.text.trim());
                 if (amount == null || amount <= 0 ||
-                    amount > _dossier.remainingAmount ||
-                    false) {
+                    amount > _dossier.remainingAmount) {
                   return;
                 }
                 if (_dossier.type == 'debt' && selectedWalletId != null &&
