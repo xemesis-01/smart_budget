@@ -1,0 +1,300 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/database/services/debt_loan_service.dart';
+
+class DebtLoansScreen extends StatefulWidget {
+  const DebtLoansScreen({super.key});
+
+  @override
+  State<DebtLoansScreen> createState() => _DebtLoansScreenState();
+}
+
+class _DebtLoansScreenState extends State<DebtLoansScreen>
+    with SingleTickerProviderStateMixin {
+  final DebtLoanService _service = DebtLoanService(appDatabase);
+  late final TabController _tabs;
+  late Future<void> _loading;
+  List<DebtLoanRecord> _debts = [];
+  List<DebtLoanRecord> _loans = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 2, vsync: this);
+    _loading = _load();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final results = await Future.wait([
+      _service.getDossiers(type: 'debt'),
+      _service.getDossiers(type: 'loan'),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _debts = results[0];
+      _loans = results[1];
+    });
+  }
+
+  String _money(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '${amount < 0 ? '-' : ''}${buffer.toString()} FCFA';
+  }
+
+  int _remaining(List<DebtLoanRecord> records) => records
+      .where((record) => record.remainingAmount > 0)
+      .fold<int>(0, (total, record) => total + record.remainingAmount);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        title: const Text(
+          'Dettes et prêts',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: const Color(0xFFF8FAFC),
+        elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Actualiser',
+            onPressed: () => setState(() => _loading = _load()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabs,
+          labelColor: const Color(0xFF1E3A8A),
+          unselectedLabelColor: const Color(0xFF64748B),
+          indicatorColor: const Color(0xFF1E3A8A),
+          tabs: const [
+            Tab(text: 'À rembourser'),
+            Tab(text: 'À recevoir'),
+          ],
+        ),
+      ),
+      body: FutureBuilder<void>(
+        future: _loading,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              _debts.isEmpty && _loans.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+                    const SizedBox(height: 12),
+                    const Text('Impossible de charger les dossiers.'),
+                    TextButton(onPressed: () => setState(() => _loading = _load()), child: const Text('Réessayer')),
+                  ],
+                ),
+              ),
+            );
+          }
+          return TabBarView(
+            controller: _tabs,
+            children: [
+              _dossierList(_debts, isDebt: true),
+              _dossierList(_loans, isDebt: false),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _dossierList(List<DebtLoanRecord> records, {required bool isDebt}) {
+    final activeCount = records.where((r) => r.remainingAmount > 0).length;
+    final overdueCount = records.where((r) => r.isOverdue).length;
+    final total = _remaining(records);
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: isDebt ? const Color(0xFF7F1D1D) : const Color(0xFF166534),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isDebt ? 'Montant restant à rembourser' : 'Montant restant à recevoir',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _money(total),
+                  style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '$activeCount dossier(s) actif(s) • $overdueCount en retard',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                isDebt ? 'Mes dettes' : 'Mes prêts accordés',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              Text('${records.length} dossier(s)', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (records.isEmpty)
+            _emptyState(isDebt)
+          else
+            ...records.map(_dossierCard),
+        ],
+      ),
+    );
+  }
+
+  Widget _dossierCard(DebtLoanRecord record) {
+    final status = record.isAbandoned
+        ? 'Abandonné'
+        : record.isCompleted
+            ? 'Terminé'
+            : record.isOverdue
+                ? 'En retard'
+                : 'En cours';
+    final statusColor = record.isAbandoned
+        ? const Color(0xFF64748B)
+        : record.isCompleted
+            ? const Color(0xFF16A34A)
+            : record.isOverdue
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF2563EB);
+
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: const Color(0xFFFFEDD5),
+                  child: Text(
+                    record.personName.isEmpty ? '?' : record.personName[0].toUpperCase(),
+                    style: const TextStyle(color: Color(0xFF9A3412), fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(record.personName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(status, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Montant initial', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                Text(_money(record.initialAmount), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Montant restant', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                Text(_money(record.remainingAmount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ],
+            ),
+            if (record.dueDate != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.event_outlined, size: 15, color: Color(0xFF64748B)),
+                  const SizedBox(width: 6),
+                  Text('Échéance : ${_date(record.dueDate!)}', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                ],
+              ),
+            ],
+            if (record.description != null && record.description!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(record.description!, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _date(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  Widget _emptyState(bool isDebt) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          Icon(isDebt ? Icons.receipt_long_outlined : Icons.handshake_outlined, size: 42, color: const Color(0xFF94A3B8)),
+          const SizedBox(height: 12),
+          Text(
+            isDebt ? 'Aucune dette enregistrée' : 'Aucun prêt accordé',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            isDebt
+                ? 'Les sommes que tu dois rembourser apparaîtront ici.'
+                : 'Les sommes que tu as prêtées apparaîtront ici.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
