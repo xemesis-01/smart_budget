@@ -197,7 +197,9 @@ class _SavingsScreenState extends State<SavingsScreen> {
               onPressed: () {
                 final amount = int.tryParse(amountController.text.trim());
                 if (amount == null || amount <= 0 ||
-                    (linkWallet && selectedWalletId == null)) return;
+                    (linkWallet && selectedWalletId == null)) {
+                  return;
+                }
                 Navigator.pop(dialogContext, true);
               },
               child: Text(type == 'deposit' ? 'Confirmer l’ajout' : 'Confirmer le retrait'),
