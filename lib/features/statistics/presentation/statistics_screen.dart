@@ -368,15 +368,6 @@ class _SixMonthComparisonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final months = [
-      'Juil.',
-      'Août',
-      'Sept.',
-      'Oct.',
-      'Nov.',
-      'Déc.',
-    ];
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
