@@ -376,6 +376,12 @@ class DebtLoanService {
         }
       }
 
+      // Delete the dedicated repayment history explicitly. Wallet transactions
+      // remain untouched so their effect on wallet balances is preserved.
+      await (database.delete(database.debtLoanRepayments)
+            ..where((r) => r.debtLoanId.equals(dossierId)))
+          .go();
+
       await (database.delete(database.debtsLoans)
             ..where((d) => d.id.equals(dossierId)))
           .go();
