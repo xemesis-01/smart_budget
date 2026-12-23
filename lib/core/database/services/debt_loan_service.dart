@@ -112,7 +112,7 @@ class DebtLoanService {
         repaidAmount: repaidAmount,
         abandonedAmount: abandonedAmount,
         remainingAmount:
-            (initialAmount - repaidAmount - abandonedAmount).clamp(0, initialAmount),
+            (initialAmount - repaidAmount - abandonedAmount).clamp(0, initialAmount).toInt(),
         description: row.readNullable<String>('description'),
         createdAt: row.read<DateTime>('created_at'),
         dueDate: row.readNullable<DateTime>('due_date'),
