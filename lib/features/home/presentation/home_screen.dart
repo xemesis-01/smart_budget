@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/database/services/wallet_service.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -14,6 +16,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isBalanceVisible = true;
+  late final WalletService _walletService = WalletService(appDatabase);
+
+  String _formatFcfa(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '${amount < 0 ? '-' : ''}${buffer.toString()} FCFA';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,13 +123,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    _isBalanceVisible ? '0 FCFA' : '••••••••',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  StreamBuilder<List<WalletBalance>>(
+                    stream: _walletService.watchWalletsWithBalances(),
+                    builder: (context, snapshot) {
+                      final totalBalance = (snapshot.data ?? const <WalletBalance>[])
+                          .fold<int>(0, (total, wallet) => total + wallet.balance);
+
+                      return Text(
+                        _isBalanceVisible
+                            ? (snapshot.hasError
+                                ? 'Indisponible'
+                                : _formatFcfa(totalBalance))
+                            : '••••••••',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 18),
                   Row(
