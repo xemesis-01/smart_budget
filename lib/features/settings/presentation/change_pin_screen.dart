@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/security/pin_service.dart';
 
 class ChangePinScreen extends StatefulWidget {
-  const ChangePinScreen({super.key});
+  final VoidCallback? onPinCreated;
+
+  const ChangePinScreen({super.key, this.onPinCreated});
 
   @override
   State<ChangePinScreen> createState() => _ChangePinScreenState();
@@ -172,7 +174,11 @@ Future<void> _validateForm() async {
       ),
     );
 
-    Navigator.pop(context);
+    if (widget.onPinCreated != null) {
+      widget.onPinCreated!();
+    } else {
+      Navigator.pop(context);
+    }
   } catch (e) {
     if (!mounted) return;
 
