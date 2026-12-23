@@ -194,15 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     subtitle: 'Ajouter de l’argent',
                     icon: Icons.add_rounded,
                     color: AppColors.positive,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Le formulaire d’ajout d’argent sera bientôt disponible.',
-                          ),
-                        ),
-                      );
-                    },
+                    onTap: () => context.push('/income/new'),
                   ),
                 ),
               ],
