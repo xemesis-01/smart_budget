@@ -1,0 +1,210 @@
+import 'package:drift/drift.dart';
+
+import '../app_database.dart';
+import '../services/wallet_service.dart';
+
+class SavingsGoalBalance {
+  final int id;
+  final String name;
+  final int targetAmount;
+  final int savedAmount;
+  final DateTime createdAt;
+  final DateTime? deadline;
+
+  const SavingsGoalBalance({
+    required this.id,
+    required this.name,
+    required this.targetAmount,
+    required this.savedAmount,
+    required this.createdAt,
+    required this.deadline,
+  });
+
+  bool get isCompleted => savedAmount >= targetAmount;
+}
+
+class SavingsOperation {
+  final int id;
+  final String goalName;
+  final int amount;
+  final String type;
+  final String? description;
+  final DateTime date;
+  final String? walletName;
+
+  const SavingsOperation({
+    required this.id,
+    required this.goalName,
+    required this.amount,
+    required this.type,
+    required this.description,
+    required this.date,
+    required this.walletName,
+  });
+}
+
+class SavingsService {
+  final AppDatabase database;
+
+  SavingsService(this.database);
+
+  Future<List<SavingsGoalBalance>> getGoals() async {
+    final rows = await database.customSelect('''
+      SELECT g.id, g.name, g.target_amount, g.created_at, g.deadline,
+        COALESCE(SUM(CASE WHEN s.type = 'deposit' THEN s.amount
+                          WHEN s.type = 'withdrawal' THEN -s.amount
+                          ELSE 0 END), 0) AS saved_amount
+      FROM savings_goals g
+      LEFT JOIN savings_transactions s ON s.goal_id = g.id
+      GROUP BY g.id
+      ORDER BY g.created_at DESC
+    ''').get();
+
+    return rows.map((row) => SavingsGoalBalance(
+      id: row.read<int>('id'),
+      name: row.read<String>('name'),
+      targetAmount: row.read<int>('target_amount'),
+      savedAmount: row.read<int>('saved_amount'),
+      createdAt: row.read<DateTime>('created_at'),
+      deadline: row.readNullable<DateTime>('deadline'),
+    )).toList();
+  }
+
+  Future<int> getTotalSaved() async {
+    final row = await database.customSelect('''
+      SELECT COALESCE(SUM(
+        CASE WHEN type = 'deposit' THEN amount
+             WHEN type = 'withdrawal' THEN -amount ELSE 0 END
+      ), 0) AS total FROM savings_transactions
+    ''').getSingle();
+    return row.read<int>('total');
+  }
+
+  Future<List<SavingsOperation>> getRecentOperations({int limit = 5}) async {
+    final rows = await database.customSelect('''
+      SELECT s.id, g.name AS goal_name, s.amount, s.type,
+        s.description, s.date, w.name AS wallet_name
+      FROM savings_transactions s
+      INNER JOIN savings_goals g ON g.id = s.goal_id
+      LEFT JOIN wallets w ON w.id = s.wallet_id
+      ORDER BY s.date DESC, s.id DESC
+      LIMIT ?
+    ''', variables: [Variable.withInt(limit)]).get();
+
+    return rows.map((row) => SavingsOperation(
+      id: row.read<int>('id'),
+      goalName: row.read<String>('goal_name'),
+      amount: row.read<int>('amount'),
+      type: row.read<String>('type'),
+      description: row.readNullable<String>('description'),
+      date: row.read<DateTime>('date'),
+      walletName: row.readNullable<String>('wallet_name'),
+    )).toList();
+  }
+
+  Future<int> createGoal({
+    required String name,
+    required int targetAmount,
+    DateTime? deadline,
+  }) {
+    if (name.trim().isEmpty || targetAmount <= 0) {
+      throw ArgumentError('Nom ou objectif invalide.');
+    }
+    return database.into(database.savingsGoals).insert(
+      SavingsGoalsCompanion.insert(
+        name: name.trim(),
+        targetAmount: targetAmount,
+        deadline: Value(deadline),
+      ),
+    );
+  }
+
+  Future<void> deposit({
+    required int goalId,
+    required int amount,
+    int? walletId,
+    String? description,
+  }) async {
+    if (amount <= 0) throw ArgumentError('Montant invalide.');
+    await database.transaction(() async {
+      if (walletId != null) {
+        final balance = await _walletBalance(walletId);
+        if (balance < amount) {
+          throw StateError('Solde du portefeuille insuffisant.');
+        }
+        await database.into(database.transactions).insert(
+          TransactionsCompanion.insert(
+            walletId: walletId,
+            amount: amount,
+            type: 'savings_transfer_out',
+            description: Value('Versement épargne'),
+          ),
+        );
+      }
+      await database.into(database.savingsTransactions).insert(
+        SavingsTransactionsCompanion.insert(
+          goalId: goalId,
+          walletId: Value(walletId),
+          amount: amount,
+          type: 'deposit',
+          description: Value(description),
+        ),
+      );
+    });
+  }
+
+  Future<void> withdraw({
+    required int goalId,
+    required int amount,
+    int? walletId,
+    String? description,
+  }) async {
+    if (amount <= 0) throw ArgumentError('Montant invalide.');
+    await database.transaction(() async {
+      final row = await database.customSelect('''
+        SELECT COALESCE(SUM(CASE WHEN type = 'deposit' THEN amount
+                                 WHEN type = 'withdrawal' THEN -amount
+                                 ELSE 0 END), 0) AS balance
+        FROM savings_transactions WHERE goal_id = ?
+      ''', variables: [Variable.withInt(goalId)]).getSingle();
+
+      if (row.read<int>('balance') < amount) {
+        throw StateError('Solde de cet objectif insuffisant.');
+      }
+
+      if (walletId != null) {
+        await database.into(database.transactions).insert(
+          TransactionsCompanion.insert(
+            walletId: walletId,
+            amount: amount,
+            type: 'savings_transfer_in',
+            description: Value('Retrait épargne'),
+          ),
+        );
+      }
+
+      await database.into(database.savingsTransactions).insert(
+        SavingsTransactionsCompanion.insert(
+          goalId: goalId,
+          walletId: Value(walletId),
+          amount: amount,
+          type: 'withdrawal',
+          description: Value(description),
+        ),
+      );
+    });
+  }
+
+  Future<int> _walletBalance(int walletId) async {
+    final row = await database.customSelect('''
+      SELECT COALESCE(SUM(
+        CASE WHEN type IN ('initial_balance', 'income', 'savings_transfer_in')
+               THEN amount
+             WHEN type IN ('expense', 'savings_transfer_out') THEN -amount
+             ELSE 0 END
+      ), 0) AS balance
+      FROM transactions WHERE wallet_id = ?
+    ''', variables: [Variable.withInt(walletId)]).getSingle();
+    return row.read<int>('balance');
+  }
+}
