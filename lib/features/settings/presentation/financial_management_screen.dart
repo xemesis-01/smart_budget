@@ -1,6 +1,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'wallets_screen.dart';
+import 'monthly_budget_screen.dart';
 class FinancialManagementScreen extends StatelessWidget {
   const FinancialManagementScreen({super.key});
 
@@ -62,7 +63,9 @@ class FinancialManagementScreen extends StatelessWidget {
               icon: Icons.pie_chart_outline_rounded,
               title: 'Budget mensuel',
               subtitle: 'Définissez votre limite de dépenses',
-              onTap: () {},
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const MonthlyBudgetScreen()));
+              },
             ),
 
             const SizedBox(height: 14),
