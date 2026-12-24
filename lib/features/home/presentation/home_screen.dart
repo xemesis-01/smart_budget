@@ -347,6 +347,7 @@ class _MonthlyBudgetCard extends StatelessWidget {
       valueListenable: MonthlyBudgetService.summaryNotifier,
       builder: (context, summary, _) {
         final remaining = summary.remaining;
+        final exceeded = summary.exceeded;
         return InkWell(
           onTap: () => context.push('/monthly-budget'),
           borderRadius: BorderRadius.circular(20),
@@ -395,6 +396,31 @@ class _MonthlyBudgetCard extends StatelessWidget {
                     Expanded(child: _BudgetInfo(label: 'Restant', amount: _format(remaining), color: remaining < 0 ? AppColors.alert : AppColors.positive)),
                   ],
                 ),
+                if (summary.budget > 0 && exceeded > 0) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.alert,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          'Vous avez dépassé votre budget mensuel de ${_format(exceeded)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.alert,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(summary.budget == 0 ? 'Touchez pour définir votre budget' : 'Touchez pour modifier votre budget', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
               ],
