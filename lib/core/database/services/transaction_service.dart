@@ -41,11 +41,19 @@ class TransactionService {
   Future<int> addExpense({
     required int walletId,
     required int amount,
+    required String category,
     String? description,
     DateTime? date,
   }) async {
     if (amount <= 0) {
       throw ArgumentError.value(amount, 'amount', 'Le montant doit être positif.');
+    }
+    if (category.trim().isEmpty) {
+      throw ArgumentError.value(
+        category,
+        'category',
+        'Une catégorie est obligatoire.',
+      );
     }
 
     return database.into(database.transactions).insert(
@@ -53,6 +61,7 @@ class TransactionService {
             walletId: walletId,
             amount: amount,
             type: 'expense',
+            category: Value(category.trim()),
             description: Value(
               description == null || description.trim().isEmpty
                   ? null
