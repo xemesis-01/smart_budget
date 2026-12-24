@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/statistics_service.dart';
-import '../../../core/database/services/savings_service.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -15,7 +14,6 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   String selectedPeriod = 'Mois';
   final _statisticsService = StatisticsService(appDatabase);
-  final _savingsService = SavingsService(appDatabase);
   DateTime? _customStart;
   DateTime? _customEnd;
 
