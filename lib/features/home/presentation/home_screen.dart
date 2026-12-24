@@ -485,61 +485,119 @@ class _BudgetInfo extends StatelessWidget {
 class _DailyRecommendationCard extends StatelessWidget {
   const _DailyRecommendationCard();
 
+  String _formatMoney(int amount) {
+    final digits = amount.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '$buffer FCFA';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFBFDBFE),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.lightbulb_outline_rounded,
-              color: Color(0xFF2563EB),
-              size: 24,
-            ),
+    return ValueListenableBuilder<MonthlyBudgetSummary>(
+      valueListenable: MonthlyBudgetService.summaryNotifier,
+      builder: (context, summary, _) {
+        final now = DateTime.now();
+        final nextMonth = DateTime(now.year, now.month + 1);
+        final today = DateTime(now.year, now.month, now.day);
+        final daysRemaining = nextMonth.difference(today).inDays;
+        final dailyLimit = daysRemaining > 0
+            ? summary.remaining ~/ daysRemaining
+            : 0;
+
+        String message;
+        String? amountLabel;
+        Color accentColor = const Color(0xFF2563EB);
+        IconData icon = Icons.lightbulb_outline_rounded;
+
+        if (summary.budget <= 0) {
+          message = 'Définissez votre budget mensuel pour recevoir un conseil quotidien adapté à vos dépenses.';
+        } else if (summary.exceeded > 0) {
+          message = 'Votre budget est dépassé. Évitez les dépenses non essentielles jusqu’à la fin du mois.';
+          amountLabel = 'Dépassement : ${_formatMoney(summary.exceeded)}';
+          accentColor = AppColors.alert;
+          icon = Icons.warning_amber_rounded;
+        } else if (summary.remaining == 0) {
+          message = 'Vous avez utilisé tout votre budget mensuel. Évitez les dépenses supplémentaires.';
+          amountLabel = 'Budget restant : 0 FCFA';
+          accentColor = AppColors.alert;
+          icon = Icons.info_outline_rounded;
+        } else {
+          message = 'Pour respecter votre budget, essayez de ne pas dépasser ce montant aujourd’hui. Le conseil sera recalculé après chaque dépense.';
+          amountLabel = 'À dépenser au maximum aujourd’hui : ${_formatMoney(dailyLimit)}';
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
           ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Conseil du jour',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E3A8A),
-                  ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'Configure ton budget mensuel pour recevoir '
-                  'des recommandations quotidiennes adaptées '
-                  'à tes finances.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: Color(0xFF334155),
-                  ),
+                child: Icon(icon, color: accentColor, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Conseil du jour',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E3A8A),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (amountLabel != null) ...[
+                      Text(
+                        amountLabel,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: accentColor,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      message,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    if (summary.budget > 0 && summary.exceeded == 0 && summary.remaining > 0) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        '$daysRemaining jour(s) restant(s), aujourd’hui inclus.',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
