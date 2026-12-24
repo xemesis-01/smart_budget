@@ -26,6 +26,18 @@ class StatisticsSummary {
   int get balance => income - expenses;
 }
 
+class PeriodComparisonPoint {
+  final String label;
+  final int income;
+  final int expenses;
+
+  const PeriodComparisonPoint({
+    required this.label,
+    required this.income,
+    required this.expenses,
+  });
+}
+
 class StatisticsService {
   final AppDatabase database;
 
@@ -91,6 +103,74 @@ class StatisticsService {
         expenses: expenses,
         expensesByCategory: categories,
       );
+    });
+  }
+
+  /// Compares income and expenses in daily or monthly buckets.
+  /// Empty buckets are included so the chart keeps a consistent timeline.
+  Stream<List<PeriodComparisonPoint>> watchComparison({
+    required DateTime start,
+    required DateTime end,
+    required bool monthlyBuckets,
+  }) {
+    if (!end.isAfter(start)) {
+      throw ArgumentError('La date de fin doit être après la date de début.');
+    }
+
+    final query = database.select(database.transactions)
+      ..where(
+        (transaction) =>
+            transaction.date.isBiggerOrEqualValue(start) &
+            transaction.date.isSmallerThanValue(end) &
+            (transaction.type.equals('income') |
+                transaction.type.equals('expense')),
+      );
+
+    return query.watch().map((transactions) {
+      final buckets = <DateTime, List<int>>{};
+      var cursor = monthlyBuckets
+          ? DateTime(start.year, start.month)
+          : DateTime(start.year, start.month, start.day);
+      final limit = monthlyBuckets
+          ? DateTime(end.year, end.month)
+          : DateTime(end.year, end.month, end.day);
+
+      while (cursor.isBefore(limit)) {
+        buckets[cursor] = [0, 0];
+        cursor = monthlyBuckets
+            ? DateTime(cursor.year, cursor.month + 1)
+            : cursor.add(const Duration(days: 1));
+      }
+
+      for (final transaction in transactions) {
+        final date = transaction.date;
+        final key = monthlyBuckets
+            ? DateTime(date.year, date.month)
+            : DateTime(date.year, date.month, date.day);
+        final totals = buckets[key];
+        if (totals == null) continue;
+        if (transaction.type == 'income') {
+          totals[0] += transaction.amount;
+        } else if (transaction.type == 'expense') {
+          totals[1] += transaction.amount;
+        }
+      }
+
+      const months = [
+        'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin',
+        'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc',
+      ];
+      return buckets.entries.map((entry) {
+        final date = entry.key;
+        final label = monthlyBuckets
+            ? months[date.month - 1]
+            : date.day.toString();
+        return PeriodComparisonPoint(
+          label: label,
+          income: entry.value[0],
+          expenses: entry.value[1],
+        );
+      }).toList();
     });
   }
 }
