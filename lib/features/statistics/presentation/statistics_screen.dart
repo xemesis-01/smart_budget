@@ -453,7 +453,7 @@ class _CategoryExpensesCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Column(
+                  Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
