@@ -9,6 +9,8 @@ class SavingsGoals extends Table {
 
   DateTimeColumn get deadline => dateTime().nullable()();
 
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
 }
