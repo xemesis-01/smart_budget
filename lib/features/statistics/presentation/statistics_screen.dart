@@ -480,7 +480,7 @@ class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
               IgnorePointer(child: Padding(padding: const EdgeInsets.all(42),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(selected == null ? _formatCategoryTotal(total)
-                    : '\${(categories[selected].amount * 100 / total).round()}%',
+                    : '${(categories[selected].amount * 100 / total).round()}%',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold,
                       color: Color(0xFF172033))),
@@ -511,7 +511,7 @@ class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
                   Expanded(child: Text(item.category, style: TextStyle(fontSize: 13,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: const Color(0xFF334155)))),
-                  Text('\${percentage.toStringAsFixed(1)} %',
+                  Text('${percentage.toStringAsFixed(1)} %',
                     style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   const SizedBox(width: 12),
                   Text(_formatCategoryTotal(item.amount),
