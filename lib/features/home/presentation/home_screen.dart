@@ -880,7 +880,7 @@ class _RecentTransactionsCard extends StatelessWidget {
                 );
               }
 
-              final transactions = snapshot.data!.take(5).toList();
+              final transactions = snapshot.data!.take(3).toList();
 
               if (transactions.isEmpty) {
                 return const Padding(
