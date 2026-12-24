@@ -554,7 +554,7 @@ class _SavingsSummaryCard extends StatelessWidget {
         final totalSaved = summary?.totalSaved ?? 0;
         final progress = summary == null || summary.totalTarget == 0
             ? 0.0
-            : (summary.totalSaved / summary.totalTarget).clamp(0.0, 1.0);
+            : (summary.totalSaved / summary.totalTarget).clamp(0.0, 1.0).toDouble();
         final progressPercent = summary?.progressPercent ?? 0;
 
         return Container(
