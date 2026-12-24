@@ -690,11 +690,16 @@ class _PeriodComparisonCard extends StatelessWidget {
                           index == 0 ||
                           index == points.length - 1 ||
                           index % 5 == 0;
-                      final barWidth = points.length > 20 ? 4.0 : 9.0;
+                      final isDense = points.length > 20;
+                      final barWidth = isDense
+                          ? 2.5
+                          : points.length > 12
+                              ? 5.0
+                              : 9.0;
 
                       return Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          padding: EdgeInsets.symmetric(horizontal: isDense ? 0 : 1),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -711,7 +716,7 @@ class _PeriodComparisonCard extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(3),
                                       ),
                                     ),
-                                    const SizedBox(width: 2),
+                                    SizedBox(width: isDense ? 1 : 2),
                                     Container(
                                       width: barWidth,
                                       height: expenseHeight.clamp(0.0, 112.0).toDouble(),
