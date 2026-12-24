@@ -819,7 +819,11 @@ class _RecentTransactionsCard extends StatelessWidget {
     return '$day/$month/${date.year}';
   }
 
-  void _showDetails(BuildContext context, Transaction transaction) {
+  Future<void> _showDetails(BuildContext context, Transaction transaction) async {
+    final wallet = await (appDatabase.select(appDatabase.wallets)
+          ..where((item) => item.id.equals(transaction.walletId)))
+        .getSingleOrNull();
+    if (!context.mounted) return;
     final isIncome = transaction.type == 'income';
     final isExpense = transaction.type == 'expense';
     final title = (transaction.description ?? '').trim().isNotEmpty
@@ -847,6 +851,7 @@ class _RecentTransactionsCard extends StatelessWidget {
         date: _formatDate(transaction.date),
         amount: _formatAmount(transaction.amount),
         isIncome: isIncome,
+        walletName: wallet?.name ?? 'Portefeuille introuvable',
       ),
     );
   }
