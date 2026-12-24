@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/services/wallet_service.dart';
 import '../../../core/security/pin_service.dart';
 import 'lock_screen.dart';
+import 'edit_wallet_screen.dart';
 
 class WalletDetailScreen extends StatefulWidget {
   final WalletBalance wallet;
@@ -43,6 +44,14 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
       default:
         return Icons.account_balance_wallet_outlined;
     }
+  }
+
+
+  Future<void> _editWallet() async {
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => EditWalletScreen(wallet: widget.wallet)),
+    );
+    if (updated == true && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _deleteWallet() async {
@@ -183,7 +192,22 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 36),
+          const SizedBox(height: 28),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _deleting ? null : _editWallet,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Modifier le portefeuille'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF2563EB),
+                side: const BorderSide(color: Color(0xFF2563EB)),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
