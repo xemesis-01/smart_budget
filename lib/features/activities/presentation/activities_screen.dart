@@ -16,6 +16,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
   String selectedFilter = 'Toutes';
   String selectedPeriod = 'Ce mois-ci';
+  DateTimeRange? _customDateRange;
   bool isSearching = false;
 
   final List<String> filters = [
@@ -54,6 +55,34 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   bool _isTransfer(Transaction transaction) =>
       transaction.type.contains('transfer');
 
+  Future<void> _selectCustomPeriod() async {
+    final now = DateTime.now();
+    final initialRange = _customDateRange ??
+        DateTimeRange(
+          start: DateTime(now.year, now.month, now.day)
+              .subtract(const Duration(days: 6)),
+          end: DateTime(now.year, now.month, now.day),
+        );
+
+    final selectedRange = await showDateRangePicker(
+      context: context,
+      initialDateRange: initialRange,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year, now.month, now.day),
+      helpText: 'Choisir une période',
+      cancelText: 'Annuler',
+      confirmText: 'Valider',
+      saveText: 'Valider',
+    );
+
+    if (selectedRange != null && mounted) {
+      setState(() {
+        _customDateRange = selectedRange;
+        selectedPeriod = 'Personnalisée';
+      });
+    }
+  }
+
   bool _matchesPeriod(Transaction transaction) {
     final now = DateTime.now();
     final date = transaction.date;
@@ -69,6 +98,19 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         return !date.isBefore(start);
       case 'Ce mois-ci':
         return date.year == now.year && date.month == now.month;
+      case 'Personnalisée':
+        if (_customDateRange == null) return true;
+        final start = DateTime(
+          _customDateRange!.start.year,
+          _customDateRange!.start.month,
+          _customDateRange!.start.day,
+        );
+        final endExclusive = DateTime(
+          _customDateRange!.end.year,
+          _customDateRange!.end.month,
+          _customDateRange!.end.day,
+        ).add(const Duration(days: 1));
+        return !date.isBefore(start) && date.isBefore(endExclusive);
       default:
         return true;
     }
@@ -249,13 +291,23 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       'Personnalisée',
                     ].map((period) {
                       final selected = selectedPeriod == period;
+                      final chipLabel = period == 'Personnalisée' &&
+                              selected &&
+                              _customDateRange != null
+                          ? '${_formatDate(_customDateRange!.start)} - ${_formatDate(_customDateRange!.end)}'
+                          : period;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(period),
+                          label: Text(chipLabel),
                           selected: selected,
-                          onSelected: (_) =>
-                              setState(() => selectedPeriod = period),
+                          onSelected: (_) {
+                            if (period == 'Personnalisée') {
+                              _selectCustomPeriod();
+                            } else {
+                              setState(() => selectedPeriod = period);
+                            }
+                          },
                           selectedColor: const Color(0xFFDBEAFE),
                           backgroundColor: Colors.white,
                           labelStyle: TextStyle(
