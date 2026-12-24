@@ -343,7 +343,6 @@ class _MonthlyBudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    MonthlyBudgetService(appDatabase).loadSummary();
     return ValueListenableBuilder<MonthlyBudgetSummary>(
       valueListenable: MonthlyBudgetService.summaryNotifier,
       builder: (context, summary, _) {
