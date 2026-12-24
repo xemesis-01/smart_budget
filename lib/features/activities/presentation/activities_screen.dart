@@ -136,7 +136,11 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     }).toList();
   }
 
-  void _showDetails(Transaction transaction) {
+  Future<void> _showDetails(Transaction transaction) async {
+    final wallet = await (appDatabase.select(appDatabase.wallets)
+          ..where((item) => item.id.equals(transaction.walletId)))
+        .getSingleOrNull();
+    if (!mounted) return;
     final isIncome = _isIncome(transaction);
     final isExpense = _isExpense(transaction);
     final title = (transaction.description ?? '').trim().isNotEmpty
@@ -164,6 +168,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         date: _formatDate(transaction.date),
         amount: _formatAmount(transaction.amount),
         isIncome: isIncome,
+        walletName: wallet?.name ?? 'Portefeuille introuvable',
       ),
     );
   }
@@ -575,6 +580,7 @@ class ActivityDetailsSheet extends StatelessWidget {
   final String date;
   final String amount;
   final bool isIncome;
+  final String walletName;
 
   const ActivityDetailsSheet({
     super.key,
@@ -583,6 +589,7 @@ class ActivityDetailsSheet extends StatelessWidget {
     required this.date,
     required this.amount,
     required this.isIncome,
+    required this.walletName,
   });
 
   @override
@@ -669,6 +676,7 @@ class ActivityDetailsSheet extends StatelessWidget {
             const Divider(),
             _DetailRow(label: 'Catégorie', value: category),
             _DetailRow(label: 'Date', value: date),
+            _DetailRow(label: 'Portefeuille', value: walletName),
             _DetailRow(
               label: 'Type',
               value: isIncome ? 'Entrée' : 'Dépense',
