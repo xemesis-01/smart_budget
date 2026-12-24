@@ -158,7 +158,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
           const Text('Choisis un portefeuille pour y transférer l’argent, ou laisse ce champ vide pour un retrait sans portefeuille.'),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
-            value: selectedWalletId, isExpanded: true,
+            initialValue: selectedWalletId, isExpanded: true,
             decoration: const InputDecoration(labelText: 'Portefeuille (facultatif)'),
             items: wallets.map((wallet) => DropdownMenuItem(value: wallet.id, child: Text(wallet.name))).toList(),
             onChanged: (value) => setDialogState(() => selectedWalletId = value),
