@@ -64,7 +64,8 @@ class SavingsOperation {
 class SavingsEvolutionPoint {
   final String label;
   final int amount;
-  const SavingsEvolutionPoint({required this.label, required this.amount});
+  final bool hasMovement;
+  const SavingsEvolutionPoint({required this.label, required this.amount, required this.hasMovement});
 }
 
 class SavingsService {
@@ -188,6 +189,7 @@ class SavingsService {
         return SavingsEvolutionPoint(
           label: monthlyBuckets ? months[date.month - 1] : date.day.toString(),
           amount: balance,
+          hasMovement: hasPeriodMovement,
         );
       }).toList();
     });
