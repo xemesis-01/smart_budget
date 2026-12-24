@@ -112,6 +112,75 @@ class _SavingsScreenState extends State<SavingsScreen> {
     target.dispose();
   }
 
+  Future<void> _editGoal(SavingsGoalBalance goal) async {
+    final name = TextEditingController(text: goal.name);
+    final target = TextEditingController(text: goal.targetAmount.toString());
+    final result = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Modifier l’objectif'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Nom de l’objectif')),
+        const SizedBox(height: 12),
+        TextField(controller: target, keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Montant cible', suffixText: 'FCFA')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
+        FilledButton(onPressed: () {
+          final amount = int.tryParse(target.text.trim());
+          if (name.text.trim().isEmpty || amount == null || amount <= 0) return;
+          Navigator.pop(dialogContext, true);
+        }, child: const Text('Enregistrer')),
+      ],
+    ));
+    if (result == true) {
+      try {
+        await savingsService.updateGoal(goalId: goal.id, name: name.text,
+          targetAmount: int.parse(target.text.trim()), deadline: goal.deadline);
+        await _load();
+        _message('Objectif modifié.');
+      } catch (error) {
+        _message(error is StateError ? error.message : 'Modification impossible.');
+      }
+    }
+    name.dispose();
+    target.dispose();
+  }
+
+  Future<void> _closeGoal(SavingsGoalBalance goal) async {
+    int? selectedWalletId;
+    final result = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Clôturer cet objectif ?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Le montant de ${_money(goal.savedAmount)} sera retiré de cet objectif.'),
+          const SizedBox(height: 12),
+          const Text('Choisis un portefeuille pour y transférer l’argent, ou laisse ce champ vide pour un retrait sans portefeuille.'),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            value: selectedWalletId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Portefeuille (facultatif)'),
+            items: wallets.map((wallet) => DropdownMenuItem(value: wallet.id, child: Text(wallet.name))).toList(),
+            onChanged: (value) => setDialogState(() => selectedWalletId = value),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Clôturer')),
+        ],
+      ),
+    ));
+    if (result == true) {
+      try {
+        await savingsService.closeGoal(goalId: goal.id, walletId: selectedWalletId);
+        await _load();
+        _message('Objectif clôturé. Son historique est conservé.');
+      } catch (error) {
+        _message(error is StateError ? error.message : 'Clôture impossible.');
+      }
+    }
+  }
+
   Future<void> _operation(SavingsGoalBalance goal, String type) async {
     final amountController = TextEditingController();
     final descriptionController = TextEditingController();
@@ -356,6 +425,8 @@ class _SavingsScreenState extends State<SavingsScreen> {
                 const Icon(Icons.savings_outlined, color: Color(0xFF2563EB)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                IconButton(tooltip: 'Modifier l’objectif', onPressed: () => _editGoal(goal),
+                  icon: const Icon(Icons.edit_outlined, size: 20)),
                 if (goal.isCompleted)
                   const Chip(label: Text('Atteint'), visualDensity: VisualDensity.compact),
               ],
@@ -381,6 +452,14 @@ class _SavingsScreenState extends State<SavingsScreen> {
             const SizedBox(height: 4),
             Text('${(progress * 100).round()} % atteint', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
             const SizedBox(height: 12),
+            if (goal.isCompleted) ...[
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: () => _closeGoal(goal),
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Clôturer l’objectif'),
+              )),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 Expanded(
