@@ -1,6 +1,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/database/services/statistics_service.dart';
+import '../../../core/database/services/savings_service.dart';
+
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
 
@@ -10,6 +14,94 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen> {
   String selectedPeriod = 'Mois';
+  final _statisticsService = StatisticsService(appDatabase);
+  final _savingsService = SavingsService(appDatabase);
+  DateTime? _customStart;
+  DateTime? _customEnd;
+
+  DateTime get _periodStart {
+    final now = DateTime.now();
+    switch (selectedPeriod) {
+      case 'Semaine':
+        final today = DateTime(now.year, now.month, now.day);
+        return today.subtract(Duration(days: today.weekday - 1));
+      case 'Année':
+        return DateTime(now.year);
+      case 'Personnalisée':
+        return _customStart ?? DateTime(now.year, now.month);
+      default:
+        return DateTime(now.year, now.month);
+    }
+  }
+
+  DateTime get _periodEnd {
+    final now = DateTime.now();
+    switch (selectedPeriod) {
+      case 'Semaine':
+        final today = DateTime(now.year, now.month, now.day);
+        return today.subtract(Duration(days: today.weekday - 1))
+            .add(const Duration(days: 7));
+      case 'Année':
+        return DateTime(now.year + 1);
+      case 'Personnalisée':
+        return (_customEnd ?? DateTime(now.year, now.month + 1, 0))
+            .add(const Duration(days: 1));
+      default:
+        return DateTime(now.year, now.month + 1);
+    }
+  }
+
+  Future<void> _selectCustomPeriod() async {
+    final now = DateTime.now();
+    final start = await showDatePicker(
+      context: context,
+      initialDate: _customStart ?? DateTime(now.year, now.month),
+      firstDate: DateTime(2000),
+      lastDate: now,
+      helpText: 'Date de début',
+      cancelText: 'Annuler',
+      confirmText: 'Suivant',
+    );
+    if (start == null || !mounted) return;
+
+    final end = await showDatePicker(
+      context: context,
+      initialDate: _customEnd != null && !_customEnd!.isBefore(start)
+          ? _customEnd!
+          : start,
+      firstDate: start,
+      lastDate: now,
+      helpText: 'Date de fin',
+      cancelText: 'Annuler',
+      confirmText: 'Valider',
+    );
+    if (end == null || !mounted) return;
+
+    if (end.isBefore(start)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La date de fin doit être après la date de début.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _customStart = start;
+      _customEnd = end;
+      selectedPeriod = 'Personnalisée';
+    });
+  }
+
+  String _formatFcfa(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '${amount < 0 ? '-' : ''}${buffer.toString()} FCFA';
+  }
 
   final List<String> periods = [
     'Semaine',
@@ -63,9 +155,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       ),
                     ),
                     child: IconButton(
-                      onPressed: () {
-                        // Sélecteur de date à ajouter plus tard.
-                      },
+                      onPressed: _selectCustomPeriod,
                       icon: const Icon(
                         Icons.calendar_month_outlined,
                         color: Color(0xFF172033),
@@ -94,9 +184,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     return Expanded(
                       child: GestureDetector(
                         onTap: () {
-                          setState(() {
-                            selectedPeriod = period;
-                          });
+                          if (period == 'Personnalisée') {
+                            _selectCustomPeriod();
+                          } else {
+                            setState(() => selectedPeriod = period);
+                          }
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -135,12 +227,32 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               const SizedBox(height: 20),
 
               // Résumé financier
+              StreamBuilder<StatisticsSummary>(
+                stream: _statisticsService.watchSummary(
+                  start: _periodStart,
+                  end: _periodEnd,
+                ),
+                builder: (context, snapshot) {
+                  final summary = snapshot.data;
+                  if (snapshot.hasError) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Impossible de charger les statistiques.',
+                        style: TextStyle(color: Color(0xFFDC2626)),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
               Row(
                 children: [
                   Expanded(
                     child: _FinancialSummaryCard(
                       title: 'Revenus',
-                      amount: '0 FCFA',
+                      amount: summary == null
+                          ? '...'
+                          : _formatFcfa(summary.income),
                       icon: Icons.trending_up,
                       color: const Color(0xFF16A34A),
                       backgroundColor: const Color(0xFFDCFCE7),
@@ -150,7 +262,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   Expanded(
                     child: _FinancialSummaryCard(
                       title: 'Dépenses',
-                      amount: '0 FCFA',
+                      amount: summary == null
+                          ? '...'
+                          : _formatFcfa(summary.expenses),
                       icon: Icons.trending_down,
                       color: const Color(0xFFDC2626),
                       backgroundColor: const Color(0xFFFEE2E2),
@@ -160,7 +274,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   Expanded(
                     child: _FinancialSummaryCard(
                       title: 'Épargne totale',
-                      amount: '0 FCFA',
+                      amount: '...',
                       icon: Icons.savings_outlined,
                       color: const Color(0xFF2563EB),
                       backgroundColor: const Color(0xFFDBEAFE),
@@ -171,8 +285,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               const SizedBox(height: 20),
 
               // Répartition des dépenses
-              _CategoryExpensesCard(),
+              _CategoryExpensesCard(summary: summary),
               const SizedBox(height: 20),
+                    ],
+                  );
+                },
+              ),
 
               _SixMonthComparisonCard(),
               const SizedBox(height: 16),
@@ -263,8 +381,20 @@ class _FinancialSummaryCard extends StatelessWidget {
     );
   }
 }
+String _formatCategoryTotal(int amount) {
+  final digits = amount.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+    buffer.write(digits[i]);
+  }
+  return '${buffer.toString()} FCFA';
+}
+
 class _CategoryExpensesCard extends StatelessWidget {
-  const _CategoryExpensesCard();
+  final StatisticsSummary? summary;
+
+  const _CategoryExpensesCard({required this.summary});
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +459,9 @@ class _CategoryExpensesCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '0 FCFA',
+                        summary == null
+                          ? '...'
+                          : _formatCategoryTotal(summary!.expenses),
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -355,10 +487,18 @@ class _CategoryExpensesCard extends StatelessWidget {
 
           const Center(
             child: Text(
-              'Aucune dépense enregistrée pour le moment.',
+              summary == null
+                  ? 'Chargement des dépenses...'
+                  : summary!.expensesByCategory.isEmpty
+                      ? 'Aucune dépense enregistrée pour cette période.'
+                      : summary!.expensesByCategory
+                          .map((item) =>
+                              '${item.category} : ${_formatCategoryTotal(item.amount)}')
+                          .join('  •  '),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
+                height: 1.6,
                 color: Color(0xFF64748B),
               ),
             ),
