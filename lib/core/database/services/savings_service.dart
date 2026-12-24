@@ -74,6 +74,7 @@ class SavingsService {
                           ELSE 0 END), 0) AS saved_amount
       FROM savings_goals g
       LEFT JOIN savings_transactions s ON s.goal_id = g.id
+      WHERE g.closed_at IS NULL
       GROUP BY g.id
     ''', readsFrom: {
       database.savingsGoals,
@@ -108,6 +109,7 @@ class SavingsService {
                           ELSE 0 END), 0) AS saved_amount
       FROM savings_goals g
       LEFT JOIN savings_transactions s ON s.goal_id = g.id
+      WHERE g.closed_at IS NULL
       GROUP BY g.id
       ORDER BY g.created_at DESC
     ''').get();
@@ -169,6 +171,74 @@ class SavingsService {
         deadline: Value(deadline),
       ),
     );
+  }
+
+  Future<void> updateGoal({
+    required int goalId,
+    required String name,
+    required int targetAmount,
+    DateTime? deadline,
+  }) async {
+    if (name.trim().isEmpty || targetAmount <= 0) {
+      throw ArgumentError('Nom ou montant cible invalide.');
+    }
+    final updated = await (database.update(database.savingsGoals)
+          ..where((goal) => goal.id.equals(goalId) & goal.closedAt.isNull()))
+        .write(SavingsGoalsCompanion(
+      name: Value(name.trim()),
+      targetAmount: Value(targetAmount),
+      deadline: Value(deadline),
+    ));
+    if (updated == 0) throw StateError('Cet objectif n’est plus actif.');
+  }
+
+  /// Closes a completed goal, records its final withdrawal and optionally
+  /// transfers the saved amount into a wallet. The goal and its history remain.
+  Future<void> closeGoal({required int goalId, int? walletId}) async {
+    await database.transaction(() async {
+      final goalRows = await database.customSelect('''
+        SELECT g.target_amount,
+          COALESCE(SUM(CASE WHEN s.type = 'deposit' THEN s.amount
+                            WHEN s.type = 'withdrawal' THEN -s.amount
+                            ELSE 0 END), 0) AS saved_amount
+        FROM savings_goals g
+        LEFT JOIN savings_transactions s ON s.goal_id = g.id
+        WHERE g.id = ? AND g.closed_at IS NULL
+        GROUP BY g.id
+      ''', variables: [Variable.withInt(goalId)]).get();
+      if (goalRows.isEmpty) throw StateError('Cet objectif n’est plus actif.');
+      final saved = goalRows.first.read<int>('saved_amount');
+      final target = goalRows.first.read<int>('target_amount');
+      if (saved < target) {
+        throw StateError('Cet objectif n’a pas encore atteint son montant cible.');
+      }
+
+      if (saved > 0) {
+        if (walletId != null) {
+          await database.into(database.transactions).insert(
+            TransactionsCompanion.insert(
+              walletId: walletId,
+              amount: saved,
+              type: 'savings_transfer_in',
+              description: Value('Clôture objectif d’épargne'),
+            ),
+          );
+        }
+        await database.into(database.savingsTransactions).insert(
+          SavingsTransactionsCompanion.insert(
+            goalId: goalId,
+            walletId: Value(walletId),
+            amount: saved,
+            type: 'withdrawal',
+            description: const Value('Clôture de l’objectif'),
+          ),
+        );
+      }
+
+      await (database.update(database.savingsGoals)
+            ..where((goal) => goal.id.equals(goalId)))
+          .write(SavingsGoalsCompanion(closedAt: Value(DateTime.now())));
+    });
   }
 
   Future<void> deposit({
