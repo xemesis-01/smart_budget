@@ -21,6 +21,26 @@ class SavingsGoalBalance {
   bool get isCompleted => savedAmount >= targetAmount;
 }
 
+class SavingsSummary {
+  final int totalSaved;
+  final int totalTarget;
+  final int totalGoals;
+  final int completedGoals;
+
+  const SavingsSummary({
+    required this.totalSaved,
+    required this.totalTarget,
+    required this.totalGoals,
+    required this.completedGoals,
+  });
+
+  int get activeGoals => totalGoals - completedGoals;
+
+  int get progressPercent => totalTarget <= 0
+      ? 0
+      : ((totalSaved / totalTarget) * 100).clamp(0, 100).round();
+}
+
 class SavingsOperation {
   final int id;
   final String goalName;
@@ -45,6 +65,40 @@ class SavingsService {
   final AppDatabase database;
 
   SavingsService(this.database);
+
+  Stream<SavingsSummary> watchSummary() {
+    return database.customSelect('''
+      SELECT g.id, g.target_amount,
+        COALESCE(SUM(CASE WHEN s.type = 'deposit' THEN s.amount
+                          WHEN s.type = 'withdrawal' THEN -s.amount
+                          ELSE 0 END), 0) AS saved_amount
+      FROM savings_goals g
+      LEFT JOIN savings_transactions s ON s.goal_id = g.id
+      GROUP BY g.id
+    ''', readsFrom: {
+      database.savingsGoals,
+      database.savingsTransactions,
+    }).watch().map((rows) {
+      var totalSaved = 0;
+      var totalTarget = 0;
+      var completedGoals = 0;
+
+      for (final row in rows) {
+        final saved = row.read<int>('saved_amount');
+        final target = row.read<int>('target_amount');
+        totalSaved += saved;
+        totalTarget += target;
+        if (saved >= target) completedGoals++;
+      }
+
+      return SavingsSummary(
+        totalSaved: totalSaved,
+        totalTarget: totalTarget,
+        totalGoals: rows.length,
+        completedGoals: completedGoals,
+      );
+    });
+  }
 
   Future<List<SavingsGoalBalance>> getGoals() async {
     final rows = await database.customSelect('''
