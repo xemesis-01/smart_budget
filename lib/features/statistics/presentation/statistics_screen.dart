@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/statistics_service.dart';
+import '../../../core/database/services/savings_service.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -14,6 +15,8 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   String selectedPeriod = 'Mois';
   final _statisticsService = StatisticsService(appDatabase);
+  final _savingsService = SavingsService(appDatabase);
+  late final Future<int> _totalSavedFuture = _savingsService.getTotalSaved();
   DateTime? _customStart;
   DateTime? _customEnd;
 
@@ -270,12 +273,20 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _FinancialSummaryCard(
-                      title: 'Épargne totale',
-                      amount: '...',
-                      icon: Icons.savings_outlined,
-                      color: const Color(0xFF2563EB),
-                      backgroundColor: const Color(0xFFDBEAFE),
+                    child: FutureBuilder<int>(
+                      future: _totalSavedFuture,
+                      builder: (context, savingsSnapshot) =>
+                          _FinancialSummaryCard(
+                        title: 'Épargne totale',
+                        amount: savingsSnapshot.hasError
+                            ? 'Indisponible'
+                            : savingsSnapshot.hasData
+                                ? _formatFcfa(savingsSnapshot.data!)
+                                : '...',
+                        icon: Icons.savings_outlined,
+                        color: const Color(0xFF2563EB),
+                        backgroundColor: const Color(0xFFDBEAFE),
+                      ),
                     ),
                   ),
                 ],
