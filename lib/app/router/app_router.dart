@@ -11,6 +11,7 @@ import '../../features/savings/presentation/savings_screen.dart';
 import '../../features/debts_loans/presentation/debt_loans_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/wallets_screen.dart';
+import '../../features/settings/presentation/monthly_budget_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -30,6 +31,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/wallets',
       builder: (context, state) => const WalletsScreen(),
+    ),
+    GoRoute(
+      path: '/monthly-budget',
+      builder: (context, state) => const MonthlyBudgetScreen(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
