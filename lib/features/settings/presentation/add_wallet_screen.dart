@@ -21,6 +21,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
       TextEditingController();
 
   String selectedType = 'Mobile Money';
+  final TextEditingController customTypeController = TextEditingController();
 
   late final WalletService walletService =
       WalletService(appDatabase);
@@ -38,6 +39,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
   void dispose() {
     nameController.dispose();
     balanceController.dispose();
+    customTypeController.dispose();
     super.dispose();
   }
 
@@ -56,7 +58,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
     try {
       await walletService.createWallet(
         name: nameController.text.trim(),
-        type: selectedType,
+        type: selectedType == 'Autre' ? customTypeController.text.trim() : selectedType,
         initialBalance: int.parse(
           balanceController.text.trim(),
         ),
@@ -173,6 +175,25 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                   }
                 },
               ),
+
+              if (selectedType == 'Autre') ...[
+                const SizedBox(height: 14),
+                const Text('Précisez le type de portefeuille'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: customTypeController,
+                  maxLength: 40,
+                  decoration: InputDecoration(
+                    hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Veuillez préciser le type.'
+                      : null,
+                ),
+              ],
 
               const SizedBox(height: 22),
 
