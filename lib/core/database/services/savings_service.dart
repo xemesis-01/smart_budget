@@ -61,6 +61,12 @@ class SavingsOperation {
   });
 }
 
+class SavingsEvolutionPoint {
+  final String label;
+  final int amount;
+  const SavingsEvolutionPoint({required this.label, required this.amount});
+}
+
 class SavingsService {
   final AppDatabase database;
 
@@ -122,6 +128,69 @@ class SavingsService {
       createdAt: row.read<DateTime>('created_at'),
       deadline: row.readNullable<DateTime>('deadline'),
     )).toList();
+  }
+
+  /// Watches the cumulative savings balance throughout the selected period.
+  /// The opening balance includes all movements made before [start].
+  Stream<List<SavingsEvolutionPoint>> watchEvolution({
+    required DateTime start,
+    required DateTime end,
+    required bool monthlyBuckets,
+  }) {
+    if (!end.isAfter(start)) {
+      throw ArgumentError('La date de fin doit être après la date de début.');
+    }
+    return database.customSelect('''
+      SELECT date, amount, type
+      FROM savings_transactions
+      WHERE date < ?
+      ORDER BY date ASC, id ASC
+    ''', variables: [Variable.withDateTime(end)],
+      readsFrom: {database.savingsTransactions}).watch().map((rows) {
+      var openingBalance = 0;
+      final changes = <DateTime, int>{};
+      var hasPeriodMovement = false;
+      var cursor = monthlyBuckets
+          ? DateTime(start.year, start.month)
+          : DateTime(start.year, start.month, start.day);
+      final limit = monthlyBuckets
+          ? DateTime(end.year, end.month)
+          : DateTime(end.year, end.month, end.day);
+      while (cursor.isBefore(limit)) {
+        changes[cursor] = 0;
+        cursor = monthlyBuckets
+            ? DateTime(cursor.year, cursor.month + 1)
+            : cursor.add(const Duration(days: 1));
+      }
+      for (final row in rows) {
+        final date = row.read<DateTime>('date');
+        final amount = row.read<int>('amount');
+        final type = row.read<String>('type');
+        final signed = type == 'deposit' ? amount : -amount;
+        if (date.isBefore(start)) {
+          openingBalance += signed;
+        } else {
+          final key = monthlyBuckets
+              ? DateTime(date.year, date.month)
+              : DateTime(date.year, date.month, date.day);
+          if (changes.containsKey(key)) {
+            changes[key] = changes[key]! + signed;
+            hasPeriodMovement = true;
+          }
+        }
+      }
+      const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin',
+        'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+      var balance = openingBalance;
+      return changes.entries.map((entry) {
+        balance += entry.value;
+        final date = entry.key;
+        return SavingsEvolutionPoint(
+          label: monthlyBuckets ? months[date.month - 1] : date.day.toString(),
+          amount: balance,
+        );
+      }).toList();
+    });
   }
 
   Future<int> getTotalSaved() async {
