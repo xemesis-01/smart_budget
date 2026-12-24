@@ -16,6 +16,7 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late String _selectedType;
+  late final TextEditingController _customTypeController;
   final WalletService _walletService = WalletService(appDatabase);
   bool _saving = false;
 
@@ -30,12 +31,18 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.wallet.name);
-    _selectedType = widget.wallet.type;
+    final standardTypes = ['Espèces', 'Banque', 'Mobile Money'];
+    final isCustomType = !standardTypes.contains(widget.wallet.type) && widget.wallet.type != 'Autre';
+    _selectedType = isCustomType ? 'Autre' : widget.wallet.type;
+    _customTypeController = TextEditingController(
+      text: isCustomType ? widget.wallet.type : '',
+    );
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _customTypeController.dispose();
     super.dispose();
   }
 
@@ -47,7 +54,7 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
       await _walletService.updateWallet(
         walletId: widget.wallet.id,
         name: _nameController.text,
-        type: _selectedType,
+        type: _selectedType == 'Autre' ? _customTypeController.text.trim() : _selectedType,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -107,9 +114,32 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
                 ),
                 items: _walletTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))).toList(),
                 onChanged: (value) {
-                  if (value != null) setState(() => _selectedType = value);
+                  if (value != null) {
+                    setState(() {
+                      _selectedType = value;
+                      if (value != 'Autre') _customTypeController.clear();
+                    });
+                  }
                 },
               ),
+              if (_selectedType == 'Autre') ...[
+                const SizedBox(height: 14),
+                const Text('Précisez le type de portefeuille', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _customTypeController,
+                  maxLength: 40,
+                  decoration: InputDecoration(
+                    hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  validator: (value) => _selectedType == 'Autre' && (value == null || value.trim().isEmpty)
+                      ? 'Veuillez préciser le type.'
+                      : null,
+                ),
+              ],
               const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
