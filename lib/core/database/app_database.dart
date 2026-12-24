@@ -37,6 +37,12 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
           await m.createAll();
+          await customStatement('''
+            CREATE TABLE monthly_budgets (
+              month_key TEXT NOT NULL PRIMARY KEY,
+              amount INTEGER NOT NULL CHECK (amount >= 0)
+            )
+          ''');
         },
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2) {
