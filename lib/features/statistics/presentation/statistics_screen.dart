@@ -301,7 +301,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 },
               ),
 
-              _SixMonthComparisonCard(),
+              _PeriodComparisonCard(
+                service: _statisticsService,
+                start: _periodStart,
+                end: _periodEnd,
+                monthlyBuckets: selectedPeriod == 'Année' ||
+                    (selectedPeriod == 'Personnalisée' &&
+                        _periodEnd.difference(_periodStart).inDays > 45),
+              ),
               const SizedBox(height: 16),
               _FinancialInsightCard(),
               const SizedBox(height: 16),
@@ -549,62 +556,215 @@ class _CategoryDonutPainter extends CustomPainter {
     oldDelegate.values != values || oldDelegate.colors != colors;
 }
 
-class _SixMonthComparisonCard extends StatelessWidget {
-  const _SixMonthComparisonCard();
+class _PeriodComparisonCard extends StatelessWidget {
+  final StatisticsService service;
+  final DateTime start;
+  final DateTime end;
+  final bool monthlyBuckets;
+
+  const _PeriodComparisonCard({
+    required this.service,
+    required this.start,
+    required this.end,
+    required this.monthlyBuckets,
+  });
+
+  String _formatAmount(int amount) {
+    final digits = amount.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '${buffer.toString()} FCFA';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD8E1ED)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+    return StreamBuilder<List<PeriodComparisonPoint>>(
+      stream: service.watchComparison(
+        start: start,
+        end: end,
+        monthlyBuckets: monthlyBuckets,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Revenus et dépenses', style: TextStyle(
-            fontSize: 17, fontWeight: FontWeight.bold,
-            color: Color(0xFF172033))),
-          const SizedBox(height: 5),
-          const Text('Comparaison sur les 6 derniers mois', style: TextStyle(
-            fontSize: 13, color: Color(0xFF64748B))),
-          const SizedBox(height: 20),
-          const Row(children: [
-            _ChartLegend(color: Color(0xFF2563EB), label: 'Revenus'),
-            SizedBox(width: 20),
-            _ChartLegend(color: Color(0xFFDC2626), label: 'Dépenses'),
-          ]),
-          const SizedBox(height: 24),
-          Container(
-            height: 130,
-            width: double.infinity,
-            decoration: BoxDecoration(color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12)),
-            child: const Column(mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.bar_chart_rounded, size: 32, color: Color(0xFF94A3B8)),
-                SizedBox(height: 8),
-                Text('Aucune donnée disponible pour le moment.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              ]),
+      builder: (context, snapshot) {
+        final points = snapshot.data ?? const <PeriodComparisonPoint>[];
+        final maxValue = points.fold<int>(0, (current, point) {
+          final pointMax = point.income > point.expenses
+              ? point.income
+              : point.expenses;
+          return pointMax > current ? pointMax : current;
+        });
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFD8E1ED)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          const Center(child: Text(
-            'Les données apparaîtront après vos premières opérations.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
-        ],
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Revenus et dépenses',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF172033),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                monthlyBuckets
+                    ? 'Comparaison par mois'
+                    : 'Comparaison par jour',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Row(
+                children: [
+                  _ChartLegend(color: Color(0xFF2563EB), label: 'Revenus'),
+                  SizedBox(width: 20),
+                  _ChartLegend(color: Color(0xFFDC2626), label: 'Dépenses'),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (snapshot.hasError)
+                const SizedBox(
+                  height: 130,
+                  child: Center(
+                    child: Text(
+                      'Impossible de charger la comparaison.',
+                      style: TextStyle(color: Color(0xFFDC2626)),
+                    ),
+                  ),
+                )
+              else if (!snapshot.hasData)
+                const SizedBox(
+                  height: 130,
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (maxValue == 0)
+                Container(
+                  height: 130,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Aucun revenu ou dépense sur cette période.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 160,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: List.generate(points.length, (index) {
+                      final point = points[index];
+                      final incomeHeight =
+                          point.income / maxValue * 112;
+                      final expenseHeight =
+                          point.expenses / maxValue * 112;
+                      final showLabel = points.length <= 12 ||
+                          index == 0 ||
+                          index == points.length - 1 ||
+                          index % 5 == 0;
+                      final barWidth = points.length > 20 ? 4.0 : 9.0;
+
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      width: barWidth,
+                                      height: incomeHeight.clamp(0.0, 112.0),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2563EB),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Container(
+                                      width: barWidth,
+                                      height: expenseHeight.clamp(0.0, 112.0),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDC2626),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              SizedBox(
+                                height: 15,
+                                child: Text(
+                                  showLabel ? point.label : '',
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              if (maxValue > 0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Total des revenus : ${_formatAmount(points.fold<int>(0, (sum, point) => sum + point.income))}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF2563EB),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Total des dépenses : ${_formatAmount(points.fold<int>(0, (sum, point) => sum + point.expenses))}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFDC2626),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
