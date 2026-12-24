@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../core/database/services/transaction_service.dart';
+import '../../activities/presentation/activities_screen.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -763,8 +765,58 @@ class _DebtInfo extends StatelessWidget {
 class _RecentTransactionsCard extends StatelessWidget {
   const _RecentTransactionsCard();
 
+  String _formatAmount(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  void _showDetails(BuildContext context, Transaction transaction) {
+    final isIncome = transaction.type == 'income';
+    final isExpense = transaction.type == 'expense';
+    final title = (transaction.description ?? '').trim().isNotEmpty
+        ? transaction.description!.trim()
+        : isIncome
+            ? 'Entrée d’argent'
+            : isExpense
+                ? 'Dépense'
+                : 'Opération';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => ActivityDetailsSheet(
+        title: title,
+        category: isIncome
+            ? 'Entrée'
+            : isExpense
+                ? 'Dépense'
+                : transaction.type,
+        date: _formatDate(transaction.date),
+        amount: _formatAmount(transaction.amount),
+        isIncome: isIncome,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final transactionService = TransactionService(appDatabase);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -797,9 +849,7 @@ class _RecentTransactionsCard extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () {
-                  context.go('/activities');
-                },
+                onPressed: () => context.go('/activities'),
                 child: const Text(
                   'Voir tout',
                   style: TextStyle(
@@ -810,49 +860,100 @@ class _RecentTransactionsCard extends StatelessWidget {
               ),
             ],
           ),
-
-          const SizedBox(height: 20),
-
-          Center(
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(50),
+          const SizedBox(height: 12),
+          StreamBuilder<List<Transaction>>(
+            stream: transactionService.watchTransactions(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text('Impossible de charger les transactions.'),
                   ),
-                  child: const Icon(
-                    Icons.receipt_long_outlined,
-                    size: 30,
-                    color: Color(0xFF64748B),
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              final transactions = snapshot.data!.take(5).toList();
+
+              if (transactions.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 38,
+                          color: Color(0xFF64748B),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Aucune transaction pour le moment',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF172033),
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'Vos dernières opérations apparaîtront ici.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                );
+              }
 
-                const SizedBox(height: 12),
+              return Column(
+                children: transactions.map((transaction) {
+                  final isIncome = transaction.type == 'income';
+                  final isExpense = transaction.type == 'expense';
+                  final title =
+                      (transaction.description ?? '').trim().isNotEmpty
+                          ? transaction.description!.trim()
+                          : isIncome
+                              ? 'Entrée d’argent'
+                              : isExpense
+                                  ? 'Dépense'
+                                  : 'Opération';
 
-                const Text(
-                  'Aucune transaction pour le moment',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF172033),
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                const Text(
-                  'Vos dernières opérations apparaîtront ici.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ActivityTransactionTile(
+                      icon: isIncome
+                          ? Icons.south_west_rounded
+                          : isExpense
+                              ? Icons.north_east_rounded
+                              : Icons.swap_horiz_rounded,
+                      title: title,
+                      category: isIncome
+                          ? 'Entrée'
+                          : isExpense
+                              ? 'Dépense'
+                              : transaction.type,
+                      date: _formatDate(transaction.date),
+                      amount: _formatAmount(transaction.amount),
+                      isIncome: isIncome,
+                      onTap: () => _showDetails(context, transaction),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
