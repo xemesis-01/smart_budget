@@ -95,7 +95,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       await _categoryService.addCategory(name);
       if (!mounted) return;
       setState(() => _selectedCategoryName = name.trim().replaceAll(
-            RegExp(r'\\s+'),
+            RegExp(r'\s+'),
             ' ',
           ));
       ScaffoldMessenger.of(context).showSnackBar(
