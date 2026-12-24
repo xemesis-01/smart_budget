@@ -540,12 +540,15 @@ class _SavingsSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+          InkWell(
+            onTap: () => context.go('/savings'),
+            borderRadius: BorderRadius.circular(12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -565,12 +568,13 @@ class _SavingsSummaryCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: Color(0xFF64748B),
-              ),
-            ],
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 16,
+                  color: Color(0xFF64748B),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -626,9 +630,7 @@ class _SavingsSummaryCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () {
-                // Navigation vers la page Épargne à ajouter.
-              },
+              onPressed: () => context.go('/savings'),
               icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Voir mes objectifs'),
             ),
