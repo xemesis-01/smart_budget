@@ -7,6 +7,12 @@ class TransactionService {
 
   TransactionService(this.database);
 
+  Stream<List<Transaction>> watchTransactions() {
+    return (database.select(database.transactions)
+          ..orderBy([(transaction) => OrderingTerm.desc(transaction.date)]))
+        .watch();
+  }
+
   Future<int> addIncome({
     required int walletId,
     required int amount,
