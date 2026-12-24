@@ -51,7 +51,7 @@ class ExpenseCategoryService {
   }
 
   Future<int> addCategory(String name) async {
-    final normalizedName = name.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    final normalizedName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
 
     if (normalizedName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Le nom est obligatoire.');
