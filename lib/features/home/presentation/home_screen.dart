@@ -177,13 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.arrow_upward_rounded,
                     color: AppColors.alert,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Le formulaire de dépense sera bientôt disponible.',
-                          ),
-                        ),
-                      );
+                      context.push('/expense/new');
                     },
                   ),
                 ),
