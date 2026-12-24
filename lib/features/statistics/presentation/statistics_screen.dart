@@ -483,7 +483,7 @@ class _CategoryExpensesCard extends StatelessWidget {
 
           const SizedBox(height: 22),
 
-          const Center(
+          Center(
             child: Text(
               summary == null
                   ? 'Chargement des dépenses...'
