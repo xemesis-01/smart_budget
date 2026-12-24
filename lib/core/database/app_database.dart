@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   static const List<String> _defaultExpenseCategories = [
     'Alimentation',
@@ -89,6 +89,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(transactions, transactions.category);
             await m.createTable(expenseCategories);
             await _seedDefaultExpenseCategories();
+          }
+          if (from < 6) {
+            await m.addColumn(savingsGoals, savingsGoals.closedAt);
           }
         },
       );
