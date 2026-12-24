@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,14 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(debtsLoans);
             await m.createTable(debtLoanRepayments);
+          }
+          if (from < 4) {
+            await customStatement('''
+              CREATE TABLE monthly_budgets (
+                month_key TEXT NOT NULL PRIMARY KEY,
+                amount INTEGER NOT NULL CHECK (amount >= 0)
+              )
+            ''');
           }
         },
       );
