@@ -705,7 +705,7 @@ class _PeriodComparisonCard extends StatelessWidget {
                                   children: [
                                     Container(
                                       width: barWidth,
-                                      height: incomeHeight.clamp(0.0, 112.0),
+                                      height: incomeHeight.clamp(0.0, 112.0).toDouble(),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF2563EB),
                                         borderRadius: BorderRadius.circular(3),
@@ -714,7 +714,7 @@ class _PeriodComparisonCard extends StatelessWidget {
                                     const SizedBox(width: 2),
                                     Container(
                                       width: barWidth,
-                                      height: expenseHeight.clamp(0.0, 112.0),
+                                      height: expenseHeight.clamp(0.0, 112.0).toDouble(),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFDC2626),
                                         borderRadius: BorderRadius.circular(3),
