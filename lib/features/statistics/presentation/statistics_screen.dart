@@ -1,4 +1,6 @@
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
@@ -400,123 +402,161 @@ String _formatCategoryTotal(int amount) {
   return '${buffer.toString()} FCFA';
 }
 
-class _CategoryExpensesCard extends StatelessWidget {
+class _CategoryExpensesCard extends StatefulWidget {
   final StatisticsSummary? summary;
-
   const _CategoryExpensesCard({required this.summary});
+  @override
+  State<_CategoryExpensesCard> createState() => _CategoryExpensesCardState();
+}
+
+class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
+  int? _selectedIndex;
+  static const _colors = <Color>[
+    Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFFF59E0B),
+    Color(0xFF9333EA), Color(0xFFEF4444), Color(0xFF0891B2),
+    Color(0xFFEA580C), Color(0xFF64748B), Color(0xFFDB2777),
+    Color(0xFF65A30D),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final summary = widget.summary;
+    final categories = summary?.expensesByCategory ?? const <CategoryExpenseTotal>[];
+    final total = summary?.expenses ?? 0;
+    final selected = _selectedIndex != null && _selectedIndex! < categories.length
+        ? _selectedIndex! : (categories.isNotEmpty ? 0 : null);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFD8E1ED),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Dépenses par catégorie',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF172033),
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Répartition de vos dépenses',
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF64748B),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          Center(
-            child: SizedBox(
-              width: 170,
-              height: 170,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const SizedBox(
-                    width: 170,
-                    height: 170,
-                    child: CircularProgressIndicator(
-                      value: 0,
-                      strokeWidth: 18,
-                      backgroundColor: Color(0xFFE2E8F0),
-                      valueColor: AlwaysStoppedAnimation(
-                        Color(0xFF2563EB),
-                      ),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        summary == null
-                          ? '...'
-                          : _formatCategoryTotal(summary!.expenses),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF172033),
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Total dépensé',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+        color: Colors.white, borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD8E1ED)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03),
+          blurRadius: 8, offset: const Offset(0, 3))]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Dépenses par catégorie', style: TextStyle(fontSize: 17,
+          fontWeight: FontWeight.bold, color: Color(0xFF172033))),
+        const SizedBox(height: 5),
+        const Text('Touchez une part du graphique pour voir le détail.',
+          style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+        const SizedBox(height: 22),
+        if (summary == null)
+          const SizedBox(height: 190, child: Center(child: CircularProgressIndicator()))
+        else if (categories.isEmpty || total <= 0)
+          SizedBox(height: 190, child: Center(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center, children: const [
+              Icon(Icons.pie_chart_outline_rounded, size: 38, color: Color(0xFF94A3B8)),
+              SizedBox(height: 10),
+              Text('Aucune dépense enregistrée pour cette période.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+            ])))
+        else ...[
+          SizedBox(height: 210, child: Center(child: SizedBox(
+            width: 190, height: 190,
+            child: Stack(alignment: Alignment.center, children: [
+              GestureDetector(
+                onTapDown: (details) {
+                  final dx = details.localPosition.dx - 95;
+                  final dy = details.localPosition.dy - 95;
+                  final distance = math.sqrt(dx * dx + dy * dy);
+                  if (distance < 48 || distance > 105) return;
+                  var angle = math.atan2(dy, dx) + math.pi / 2;
+                  if (angle < 0) angle += 2 * math.pi;
+                  var accumulated = 0.0;
+                  for (var i = 0; i < categories.length; i++) {
+                    accumulated += categories[i].amount / total * 2 * math.pi;
+                    if (angle <= accumulated) {
+                      setState(() => _selectedIndex = i);
+                      break;
+                    }
+                  }
+                },
+                child: CustomPaint(size: const Size(190, 190),
+                  painter: _CategoryDonutPainter(
+                    values: categories.map((item) => item.amount.toDouble()).toList(),
+                    colors: _colors, selectedIndex: selected)),
               ),
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          Center(
-            child: Text(
-              summary == null
-                  ? 'Chargement des dépenses...'
-                  : summary!.expensesByCategory.isEmpty
-                      ? 'Aucune dépense enregistrée pour cette période.'
-                      : summary!.expensesByCategory
-                          .map((item) =>
-                              '${item.category} : ${_formatCategoryTotal(item.amount)}')
-                          .join('  •  '),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.6,
-                color: Color(0xFF64748B),
+              IgnorePointer(child: Padding(padding: const EdgeInsets.all(42),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(selected == null ? _formatCategoryTotal(total)
+                    : '\${(categories[selected].amount * 100 / total).round()}%',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold,
+                      color: Color(0xFF172033))),
+                  const SizedBox(height: 4),
+                  Text(selected == null ? 'Total dépensé' : categories[selected].category,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                ]))),
+            ])))),
+          const SizedBox(height: 18),
+          ...List.generate(categories.length, (index) {
+            final item = categories[index];
+            final color = _colors[index % _colors.length];
+            final isSelected = selected == index;
+            final percentage = item.amount * 100 / total;
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => _selectedIndex = index),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? color.withValues(alpha: 0.08) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10)),
+                child: Row(children: [
+                  Container(width: 11, height: 11,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(item.category, style: TextStyle(fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: const Color(0xFF334155)))),
+                  Text('\${percentage.toStringAsFixed(1)} %',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  const SizedBox(width: 12),
+                  Text(_formatCategoryTotal(item.amount),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                      color: Color(0xFF172033))),
+                ]),
               ),
-            ),
-          ),
+            );
+          }),
         ],
-      ),
+      ]),
     );
   }
 }
+
+class _CategoryDonutPainter extends CustomPainter {
+  final List<double> values;
+  final List<Color> colors;
+  final int? selectedIndex;
+  const _CategoryDonutPainter({required this.values, required this.colors,
+    required this.selectedIndex});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<double>(0, (sum, value) => sum + value);
+    if (total <= 0) return;
+    final center = Offset(size.width / 2, size.height / 2);
+    const strokeWidth = 22.0;
+    final radius = math.min(size.width, size.height) / 2 - strokeWidth / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    var startAngle = -math.pi / 2;
+    for (var i = 0; i < values.length; i++) {
+      final sweep = values[i] / total * 2 * math.pi;
+      final paint = Paint()..color = colors[i % colors.length]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = selectedIndex == i ? 29 : strokeWidth;
+      canvas.drawArc(rect, startAngle, sweep, false, paint);
+      startAngle += sweep;
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _CategoryDonutPainter oldDelegate) =>
+    oldDelegate.values != values || oldDelegate.selectedIndex != selectedIndex ||
+    oldDelegate.colors != colors;
+}
+
 class _SixMonthComparisonCard extends StatelessWidget {
   const _SixMonthComparisonCard();
 
