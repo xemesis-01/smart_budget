@@ -34,7 +34,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   String _formatDate(DateTime date) {
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/\${date.year}';
+    return '$day/$month/${date.year}';
   }
 
   Future<void> _selectDate() async {
@@ -205,7 +205,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                         return DropdownMenuItem<int>(
                           value: wallet.id,
                           child: Text(
-                            '\${wallet.name} • \${wallet.balance} FCFA',
+                            '${wallet.name} • ${wallet.balance} FCFA',
                             overflow: TextOverflow.ellipsis,
                           ),
                         );
