@@ -9,7 +9,8 @@ class MonthlyBudgetSummary {
 
   const MonthlyBudgetSummary({required this.budget, required this.spent});
 
-  int get remaining => budget - spent;
+  int get remaining => spent >= budget ? 0 : budget - spent;
+  int get exceeded => spent > budget ? spent - budget : 0;
   double get progress => budget <= 0 ? 0 : (spent / budget).clamp(0.0, 1.0);
 }
 
