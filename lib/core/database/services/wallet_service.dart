@@ -51,6 +51,24 @@ class WalletService {
     });
   }
 
+  Future<void> updateWallet({
+    required int walletId,
+    required String name,
+    required String type,
+  }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) throw ArgumentError('Le nom du portefeuille est obligatoire.');
+
+    final updated = await (database.update(database.wallets)
+          ..where((wallet) => wallet.id.equals(walletId)))
+        .write(WalletsCompanion(
+          name: Value(trimmedName),
+          type: Value(type),
+        ));
+
+    if (updated == 0) throw StateError('Portefeuille introuvable.');
+  }
+
   /// Deletes only an unused wallet. Financial history is never deleted here.
   Future<void> deleteWallet(int walletId) async {
     await database.transaction(() async {
