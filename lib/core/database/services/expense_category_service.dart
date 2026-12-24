@@ -64,14 +64,14 @@ class ExpenseCategoryService {
       );
     }
 
-    final existing = await (database.select(database.expenseCategories)
-          ..where(
-            (category) =>
-                category.name.equals(normalizedName).collate(Collate.noCase),
-          ))
-        .getSingleOrNull();
+    final existingCategories =
+        await database.select(database.expenseCategories).get();
+    final alreadyExists = existingCategories.any(
+      (category) =>
+          category.name.toLowerCase() == normalizedName.toLowerCase(),
+    );
 
-    if (existing != null) {
+    if (alreadyExists) {
       throw StateError('Cette catégorie existe déjà.');
     }
 
