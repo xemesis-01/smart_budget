@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -21,6 +23,23 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _isBalanceVisible = true;
   late final WalletService _walletService = WalletService(appDatabase);
+  StreamSubscription<List<Transaction>>? _transactionSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final budgetService = MonthlyBudgetService(appDatabase);
+    budgetService.loadSummary();
+    _transactionSubscription = TransactionService(appDatabase)
+        .watchTransactions()
+        .listen((_) => budgetService.loadSummary());
+  }
+
+  @override
+  void dispose() {
+    _transactionSubscription?.cancel();
+    super.dispose();
+  }
 
   String _formatFcfa(int amount) {
     final digits = amount.abs().toString();
