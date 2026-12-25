@@ -263,6 +263,17 @@ class SavingsService {
     if (updated == 0) throw StateError('Cet objectif n’est plus actif.');
   }
 
+  /// Deletes a goal and its savings-operation history.
+  /// Wallet ledger transactions are intentionally kept as financial records.
+  Future<void> deleteGoal(int goalId) async {
+    final deleted = await (database.delete(database.savingsGoals)
+          ..where((goal) => goal.id.equals(goalId) & goal.closedAt.isNull()))
+        .go();
+    if (deleted == 0) {
+      throw StateError('Cet objectif n’est plus actif.');
+    }
+  }
+
   /// Closes a completed goal, records its final withdrawal and optionally
   /// transfers the saved amount into a wallet. The goal and its history remain.
   Future<void> closeGoal({required int goalId, int? walletId}) async {
