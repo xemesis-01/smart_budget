@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/transaction_service.dart';
 import '../../../app/theme/app_palette.dart';
+import 'transaction_tile.dart';
 
 class ActivitiesScreen extends StatefulWidget {
   const ActivitiesScreen({super.key});
@@ -135,43 +136,6 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           matchesSearch &&
           _matchesPeriod(transaction);
     }).toList();
-  }
-
-  Future<void> _showDetails(Transaction transaction) async {
-    final wallet = await (appDatabase.select(appDatabase.wallets)
-          ..where((item) => item.id.equals(transaction.walletId)))
-        .getSingleOrNull();
-    if (!mounted) return;
-    final isIncome = _isIncome(transaction);
-    final isExpense = _isExpense(transaction);
-    final title = (transaction.description ?? '').trim().isNotEmpty
-        ? transaction.description!.trim()
-        : isIncome
-            ? 'Entrée d’argent'
-            : isExpense
-                ? 'Dépense'
-                : 'Opération';
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => ActivityDetailsSheet(
-        title: title,
-        category: isIncome
-            ? 'Entrée'
-            : isExpense
-                ? 'Dépense'
-                : transaction.type,
-        date: _formatDate(transaction.date),
-        amount: _formatAmount(transaction.amount),
-        isIncome: isIncome,
-        walletName: wallet?.name ?? 'Portefeuille introuvable',
-      ),
-    );
   }
 
   @override
@@ -384,36 +348,9 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                     ),
                   )
                 else
-                  ...visibleTransactions.map((transaction) {
-                    final isIncome = _isIncome(transaction);
-                    final isExpense = _isExpense(transaction);
-                    final title =
-                        (transaction.description ?? '').trim().isNotEmpty
-                            ? transaction.description!.trim()
-                            : isIncome
-                                ? 'Entrée d’argent'
-                                : isExpense
-                                    ? 'Dépense'
-                                    : 'Opération';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: ActivityTransactionTile(
-                        icon: isIncome
-                            ? Icons.south_west_rounded
-                            : Icons.north_east_rounded,
-                        title: title,
-                        category: isIncome
-                            ? 'Entrée'
-                            : isExpense
-                                ? 'Dépense'
-                                : transaction.type,
-                        date: _formatDate(transaction.date),
-                        amount: _formatAmount(transaction.amount),
-                        isIncome: isIncome,
-                        onTap: () => _showDetails(transaction),
-                      ),
-                    );
-                  }),
+                  ...visibleTransactions.map(
+                    (item) => TransactionTile(transaction: item),
+                  ),
               ],
             ),
           );

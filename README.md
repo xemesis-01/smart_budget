@@ -94,8 +94,8 @@ Fonctionnalités et éléments prévus dans l'accueil actuel :
 - Le montant restant ne descend pas sous zéro : en cas de dépassement, l'accueil affiche un message indiquant le montant du dépassement.
 - Conseil du jour / recommandation de dépense quotidienne.
 - Résumé de l'épargne et accès aux objectifs.
-- Résumé des dettes et prêts.
-- Affichage des **trois transactions les plus récentes**.
+- Totaux restant à rembourser et à recevoir, sur les dossiers ouverts.
+- Affichage des **trois transactions les plus récentes**. Le signe affiché suit l'effet de l'opération sur le portefeuille, comme dans Activités.
 - Les données affichées doivent provenir de la base locale ; aucune donnée financière fictive ne doit être utilisée.
 
 L'accueil reste accessible lorsque le budget mensuel n'a pas encore été configuré.
@@ -146,7 +146,7 @@ Fonctionnalités présentes :
 - Création d'un portefeuille avec nom, type et solde initial.
 - Le solde initial est enregistré comme un mouvement financier.
 - Consultation de la liste des portefeuilles et de leurs soldes calculés.
-- Consultation du détail d'un portefeuille et de son historique.
+- Consultation du détail d'un portefeuille et de son historique complet (5 opérations affichées, puis la suite à la demande).
 - Modification du nom et du type.
 - Suppression protégée par confirmation et PIN.
 - La suppression d'un portefeuille ayant un historique financier est bloquée afin de protéger les opérations existantes.
@@ -159,7 +159,7 @@ Le module Épargne permet de créer et suivre des objectifs.
 
 Fonctionnalités disponibles dans le code :
 
-- Création d'un objectif avec nom, montant cible et échéance éventuelle.
+- Création d'un objectif avec nom, montant cible et échéance éventuelle. La carte indique le montant à épargner chaque mois pour y arriver, ou le retard.
 - Ajout de versements et de retraits.
 - Historique des mouvements d'épargne.
 - Calcul du montant épargné et de la progression de chaque objectif.
@@ -229,6 +229,7 @@ Le module Statistiques exploite les transactions locales et les périodes sélec
 - Graphique circulaire interactif par catégorie.
 - Comparaison des revenus et dépenses selon la période.
 - Filtres temporels.
+- Bilan financier intelligent : quatre remarques au plus, calculées sur l'appareil par des règles simples (solde de la période, comparaison à durée égale avec la période précédente, catégorie dominante, plafonds, dettes et objectifs en retard). Les alertes passent en premier.
 - Données calculées à partir des opérations réelles.
 - Les statistiques de revenus et dépenses incluent uniquement les opérations de type revenu et dépense ; les soldes initiaux, transferts d'épargne et mouvements de dettes/prêts sont exclus de cette comparaison.
 - La borne de fin d'une période statistique est exclusive.
@@ -291,7 +292,7 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Renouvellement du budget | Choix entre reconduire le même montant (par défaut) et repartir à 0 chaque mois. Le budget du mois en cours est conservé lors du changement. Validé sur le Samsung Galaxy S23. |
 | Préférences persistantes | Thème, délai de verrouillage et notifications enregistrés sur l'appareil. Validé sur le Samsung Galaxy S23. |
 | Biométrie et délai de verrouillage | Délai de verrouillage appliqué et conservé, validé sur le Samsung Galaxy S23. Biométrie reportée après la V1. |
-| Conditions, confidentialité et assistance | Entrées visibles dans À propos ; destinations et contenus à définir/relier. |
+| Conditions, confidentialité et assistance | Pages consultables hors ligne depuis À propos. Aucun contact d'assistance n'est affiché, par choix. Validé sur le Samsung Galaxy S23. |
 
 ### 4.1 Sauvegarde et restauration : décisions retenues
 
@@ -537,6 +538,8 @@ Le PIN est composé de quatre chiffres. Le service actuel utilise :
 - 600 000 itérations.
 - Sel aléatoire de 16 octets.
 - Stockage du sel et du hash dans `flutter_secure_storage`.
+
+La sauvegarde automatique d'Android vers le compte Google est désactivée (`allowBackup="false"`) : les données financières ne quittent l'appareil que par un export ou une sauvegarde manuelle.
 
 Le PIN n'est pas enregistré en clair. La politique V1 ne comporte pas de compteur de tentatives incorrectes ni de verrouillage temporaire automatique.
 

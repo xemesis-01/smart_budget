@@ -5,6 +5,7 @@ import '../../../core/database/services/wallet_service.dart';
 import '../../../core/security/pin_service.dart';
 import 'lock_screen.dart';
 import 'edit_wallet_screen.dart';
+import 'wallet_history.dart';
 import '../../../app/theme/app_palette.dart';
 
 class WalletDetailScreen extends StatefulWidget {
@@ -193,6 +194,8 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 24),
+          WalletHistory(walletId: wallet.id),
           const SizedBox(height: 28),
           SizedBox(
             width: double.infinity,

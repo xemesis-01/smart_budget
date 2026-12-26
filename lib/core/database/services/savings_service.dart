@@ -21,6 +21,26 @@ class SavingsGoalBalance {
   });
 
   bool get isCompleted => savedAmount >= targetAmount;
+
+  /// The deadline day itself still counts.
+  bool isLate({DateTime? now}) {
+    final due = deadline;
+    if (due == null || isCompleted) return false;
+    final today = now ?? DateTime.now();
+    return DateTime(due.year, due.month, due.day)
+        .isBefore(DateTime(today.year, today.month, today.day));
+  }
+
+  /// What to save each month until the deadline, the current month included.
+  /// Null without a deadline, when it is over or when the goal is reached.
+  int? monthlyAmountNeeded({DateTime? now}) {
+    final due = deadline;
+    if (due == null || isCompleted || isLate(now: now)) return null;
+    final today = now ?? DateTime.now();
+    final months =
+        (due.year - today.year) * 12 + due.month - today.month + 1;
+    return ((targetAmount - savedAmount) / months).ceil();
+  }
 }
 
 class SavingsSummary {

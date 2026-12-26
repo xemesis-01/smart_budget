@@ -1,9 +1,14 @@
 
 import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_palette.dart';
+import 'info_page_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
+
+  void _open(BuildContext context, Widget page) => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => page),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +83,7 @@ class AboutScreen extends StatelessWidget {
               icon: Icons.description_outlined,
               title: 'Conditions d’utilisation',
               subtitle: 'Consultez les conditions d’utilisation',
-              onTap: () {},
+              onTap: () => _open(context, InfoPageScreen.terms),
             ),
 
             const SizedBox(height: 14),
@@ -87,7 +92,7 @@ class AboutScreen extends StatelessWidget {
               icon: Icons.privacy_tip_outlined,
               title: 'Politique de confidentialité',
               subtitle: 'Découvrez comment vos données sont protégées',
-              onTap: () {},
+              onTap: () => _open(context, InfoPageScreen.privacy),
             ),
 
             const SizedBox(height: 14),
@@ -96,7 +101,7 @@ class AboutScreen extends StatelessWidget {
               icon: Icons.support_agent_rounded,
               title: 'Assistance',
               subtitle: 'Obtenez de l’aide sur Smart Budget',
-              onTap: () {},
+              onTap: () => _open(context, InfoPageScreen.help),
             ),
 
             const SizedBox(height: 32),

@@ -5,9 +5,9 @@ import '../../../core/database/services/savings_service.dart';
 import '../../../core/database/services/wallet_service.dart';
 import '../../../core/security/pin_service.dart';
 import '../../settings/presentation/lock_screen.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../app/theme/app_palette.dart';
-
-enum _GoalEditAction { cancel, save, delete }
+import 'savings_goal_dialog.dart';
 
 class SavingsScreen extends StatefulWidget {
   const SavingsScreen({super.key});
@@ -59,135 +59,51 @@ class _SavingsScreenState extends State<SavingsScreen> {
   }
 
   Future<void> _createGoal() async {
-    final name = TextEditingController();
-    final target = TextEditingController();
-    final result = await showDialog<bool>(
+    final input = await showDialog<SavingsGoalInput>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nouvel objectif'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Nom de l’objectif'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: target,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Montant à atteindre',
-                suffixText: 'FCFA',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final amount = int.tryParse(target.text.trim());
-              if (name.text.trim().isEmpty || amount == null || amount <= 0) {
-                return;
-              }
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Créer'),
-          ),
-        ],
-      ),
+      builder: (_) => const SavingsGoalDialog(),
     );
-    if (result == true) {
-      try {
-        await savingsService.createGoal(
-          name: name.text,
-          targetAmount: int.parse(target.text.trim()),
-        );
-        await _load();
-      } catch (_) {
-        _message('Impossible de créer cet objectif.');
-      }
+    if (input == null) return;
+    try {
+      await savingsService.createGoal(
+        name: input.name,
+        targetAmount: input.targetAmount,
+        deadline: input.deadline,
+      );
+      await _load();
+    } catch (_) {
+      _message('Impossible de créer cet objectif.');
     }
-    name.dispose();
-    target.dispose();
   }
 
   Future<void> _editGoal(SavingsGoalBalance goal) async {
-    final name = TextEditingController(text: goal.name);
-    final target = TextEditingController(text: goal.targetAmount.toString());
-    final result = await showDialog<_GoalEditAction>(
+    final input = await showDialog<SavingsGoalInput>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Modifier l’objectif'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Nom de l’objectif'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: target,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Montant cible',
-                suffixText: 'FCFA',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, _GoalEditAction.cancel),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, _GoalEditAction.delete),
-            child: const Text('Supprimer'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final amount = int.tryParse(target.text.trim());
-              if (name.text.trim().isEmpty || amount == null || amount <= 0) return;
-              Navigator.pop(dialogContext, _GoalEditAction.save);
-            },
-            child: const Text('Enregistrer'),
-          ),
-        ],
-      ),
+      builder: (_) => SavingsGoalDialog(goal: goal),
     );
-
-    if (result == _GoalEditAction.delete) {
-      name.dispose();
-      target.dispose();
-      await _deleteGoal(goal);
-      return;
+    if (input == null) return;
+    if (input.delete) return _deleteGoal(goal);
+    try {
+      await savingsService.updateGoal(
+        goalId: goal.id,
+        name: input.name,
+        targetAmount: input.targetAmount,
+        deadline: input.deadline,
+      );
+      await _load();
+      _message('Objectif modifié.');
+    } catch (error) {
+      _message(error is StateError ? error.message : 'Modification impossible.');
     }
+  }
 
-    if (result == _GoalEditAction.save) {
-      try {
-        await savingsService.updateGoal(
-          goalId: goal.id,
-          name: name.text,
-          targetAmount: int.parse(target.text.trim()),
-          deadline: goal.deadline,
-        );
-        await _load();
-        _message('Objectif modifié.');
-      } catch (error) {
-        _message(error is StateError ? error.message : 'Modification impossible.');
-      }
-    }
-
-    name.dispose();
-    target.dispose();
+  /// Time left before the deadline and what to save each month to meet it.
+  String _deadlineText(SavingsGoalBalance goal) {
+    final date = formatDate(goal.deadline!);
+    if (goal.isCompleted) return 'Échéance : $date';
+    if (goal.isLate()) return 'Échéance dépassée depuis le $date';
+    final monthly = goal.monthlyAmountNeeded()!;
+    return 'Échéance : $date • ${_money(monthly)} par mois pour y arriver';
   }
 
   Future<void> _deleteGoal(SavingsGoalBalance goal) async {
@@ -592,6 +508,18 @@ class _SavingsScreenState extends State<SavingsScreen> {
             ),
             const SizedBox(height: 4),
             Text('${(progress * 100).round()} % atteint', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
+            if (goal.deadline != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                _deadlineText(goal),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: goal.isLate()
+                      ? context.palette.alert
+                      : context.palette.secondaryText,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (goal.isCompleted) ...[
               SizedBox(width: double.infinity, child: FilledButton.icon(

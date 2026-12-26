@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/services/statistics_service.dart';
 import '../../../core/database/services/savings_service.dart';
 import '../../../app/theme/app_palette.dart';
+import 'financial_insight_card.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -19,7 +20,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   String selectedPeriod = 'Mois';
   final _statisticsService = StatisticsService(appDatabase);
   final _savingsService = SavingsService(appDatabase);
-  late final Future<int> _totalSavedFuture = _savingsService.getTotalSaved();
+  late final Stream<int> _totalSaved =
+      _savingsService.watchSummary().map((summary) => summary.totalSaved);
   DateTime? _customStart;
   DateTime? _customEnd;
 
@@ -52,6 +54,22 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             .add(const Duration(days: 1));
       default:
         return DateTime(now.year, now.month + 1);
+    }
+  }
+
+  /// Start of the period just before the selected one.
+  DateTime get _previousStart {
+    final start = _periodStart;
+    switch (selectedPeriod) {
+      case 'Semaine':
+        return DateTime(start.year, start.month, start.day - 7);
+      case 'Année':
+        return DateTime(start.year - 1);
+      case 'Personnalisée':
+        final days = (_periodEnd.difference(start).inHours / 24).round();
+        return DateTime(start.year, start.month, start.day - days);
+      default:
+        return DateTime(start.year, start.month - 1);
     }
   }
 
@@ -276,8 +294,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: FutureBuilder<int>(
-                              future: _totalSavedFuture,
+                            child: StreamBuilder<int>(
+                              stream: _totalSaved,
                               builder: (context, savingsSnapshot) =>
                                   _FinancialSummaryCard(
                                 title: 'Épargne totale',
@@ -311,7 +329,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         _periodEnd.difference(_periodStart).inDays > 45),
               ),
               const SizedBox(height: 16),
-              _FinancialInsightCard(),
+              FinancialInsightCard(
+                start: _periodStart,
+                end: _periodEnd,
+                previousStart: _previousStart,
+              ),
               const SizedBox(height: 16),
               _SavingsEvolutionCard(
                 service: _savingsService,
@@ -794,32 +816,6 @@ class _ChartLegend extends StatelessWidget {
     const SizedBox(width: 6),
     Text(label, style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
   ]);
-}
-
-class _FinancialInsightCard extends StatelessWidget {
-  const _FinancialInsightCard();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: context.palette.infoSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.palette.infoBorder)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.lightbulb_outline_rounded, color: context.palette.accent, size: 22),
-          SizedBox(width: 10),
-          Text('Bilan financier intelligent', style: TextStyle(fontSize: 15,
-            fontWeight: FontWeight.w600, color: context.palette.text)),
-        ]),
-        const SizedBox(height: 12),
-        Text('Vos conseils personnalisés apparaîtront ici '
-          'après vos premières opérations.', style: TextStyle(fontSize: 13,
-          height: 1.5, color: context.palette.bodyText)),
-      ]),
-    );
-  }
 }
 
 class _SavingsEvolutionCard extends StatelessWidget {

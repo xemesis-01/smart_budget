@@ -9,7 +9,9 @@ import '../../../core/database/services/wallet_service.dart';
 import '../../../core/database/services/savings_service.dart';
 import '../../../core/database/services/transaction_service.dart';
 import '../../../core/database/services/monthly_budget_service.dart';
-import '../../activities/presentation/activities_screen.dart';
+import '../../../core/database/services/debt_loan_service.dart';
+import '../../../core/utils/money_format.dart';
+import '../../activities/presentation/transaction_tile.dart';
 
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_palette.dart';
@@ -749,11 +751,35 @@ class _SavingsSummaryCard extends StatelessWidget {
   }
 }
 
-class _DebtSummaryCard extends StatelessWidget {
+class _DebtSummaryCard extends StatefulWidget {
   const _DebtSummaryCard();
 
   @override
+  State<_DebtSummaryCard> createState() => _DebtSummaryCardState();
+}
+
+class _DebtSummaryCardState extends State<_DebtSummaryCard> {
+  final _totals = DebtLoanService(appDatabase).watchTotals();
+
+  @override
   Widget build(BuildContext context) {
+    return StreamBuilder<DebtLoanTotals>(
+      stream: _totals,
+      builder: (context, snapshot) => _buildCard(
+        context,
+        snapshot.hasError
+            ? (_) => 'Indisponible'
+            : snapshot.hasData
+                ? (amount) => formatFcfa(amount(snapshot.data!))
+                : (_) => '...',
+      ),
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    String Function(int Function(DebtLoanTotals) amount) label,
+  ) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -811,7 +837,7 @@ class _DebtSummaryCard extends StatelessWidget {
               const SizedBox(height: 20),
               _DebtInfo(
                 label: 'À rembourser',
-                amount: 'Voir les dossiers',
+                amount: label((totals) => totals.toRepay),
                 color: context.palette.alert,
                 icon: Icons.arrow_upward_rounded,
               ),
@@ -820,7 +846,7 @@ class _DebtSummaryCard extends StatelessWidget {
               const SizedBox(height: 16),
               _DebtInfo(
                 label: 'À recevoir',
-                amount: 'Voir les dossiers',
+                amount: label((totals) => totals.toReceive),
                 color: context.palette.positive,
                 icon: Icons.arrow_downward_rounded,
               ),
@@ -874,59 +900,6 @@ class _DebtInfo extends StatelessWidget {
 }
 class _RecentTransactionsCard extends StatelessWidget {
   const _RecentTransactionsCard();
-
-  String _formatAmount(int amount) {
-    final digits = amount.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
-
-  String _formatDate(DateTime date) {
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/${date.year}';
-  }
-
-  Future<void> _showDetails(BuildContext context, Transaction transaction) async {
-    final wallet = await (appDatabase.select(appDatabase.wallets)
-          ..where((item) => item.id.equals(transaction.walletId)))
-        .getSingleOrNull();
-    if (!context.mounted) return;
-    final isIncome = transaction.type == 'income';
-    final isExpense = transaction.type == 'expense';
-    final title = (transaction.description ?? '').trim().isNotEmpty
-        ? transaction.description!.trim()
-        : isIncome
-            ? 'Entrée d’argent'
-            : isExpense
-                ? 'Dépense'
-                : 'Opération';
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => ActivityDetailsSheet(
-        title: title,
-        category: isIncome
-            ? 'Entrée'
-            : isExpense
-                ? 'Dépense'
-                : transaction.type,
-        date: _formatDate(transaction.date),
-        amount: _formatAmount(transaction.amount),
-        isIncome: isIncome,
-        walletName: wallet?.name ?? 'Portefeuille introuvable',
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1034,39 +1007,9 @@ class _RecentTransactionsCard extends StatelessWidget {
               }
 
               return Column(
-                children: transactions.map((transaction) {
-                  final isIncome = transaction.type == 'income';
-                  final isExpense = transaction.type == 'expense';
-                  final title =
-                      (transaction.description ?? '').trim().isNotEmpty
-                          ? transaction.description!.trim()
-                          : isIncome
-                              ? 'Entrée d’argent'
-                              : isExpense
-                                  ? 'Dépense'
-                                  : 'Opération';
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ActivityTransactionTile(
-                      icon: isIncome
-                          ? Icons.south_west_rounded
-                          : isExpense
-                              ? Icons.north_east_rounded
-                              : Icons.swap_horiz_rounded,
-                      title: title,
-                      category: isIncome
-                          ? 'Entrée'
-                          : isExpense
-                              ? 'Dépense'
-                              : transaction.type,
-                      date: _formatDate(transaction.date),
-                      amount: _formatAmount(transaction.amount),
-                      isIncome: isIncome,
-                      onTap: () => _showDetails(context, transaction),
-                    ),
-                  );
-                }).toList(),
+                children: transactions
+                    .map((item) => TransactionTile(transaction: item))
+                    .toList(),
               );
             },
           ),

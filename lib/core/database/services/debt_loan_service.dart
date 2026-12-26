@@ -79,13 +79,35 @@ class DebtLoanRepaymentRecord {
   });
 }
 
+/// What is still owed, over the open files.
+class DebtLoanTotals {
+  final int toRepay;
+  final int toReceive;
+
+  const DebtLoanTotals({required this.toRepay, required this.toReceive});
+}
+
 class DebtLoanService {
   final AppDatabase database;
 
   DebtLoanService(this.database);
 
-  Future<List<DebtLoanRecord>> getDossiers({String? type}) async {
-    final rows = await database.customSelect(
+  Future<List<DebtLoanRecord>> getDossiers({String? type}) async =>
+      _records(await _dossiersQuery(type).get());
+
+  Stream<DebtLoanTotals> watchTotals() =>
+      _dossiersQuery(null).watch().map((rows) {
+        final records = _records(rows).where((item) => item.closedAt == null);
+        int total(String type) => records
+            .where((item) => item.type == type)
+            .fold(0, (sum, item) => sum + item.remainingAmount);
+        return DebtLoanTotals(
+          toRepay: total('debt'),
+          toReceive: total('loan'),
+        );
+      });
+
+  Selectable<QueryRow> _dossiersQuery(String? type) => database.customSelect(
       '''
       SELECT d.*,
         COALESCE(SUM(
@@ -99,9 +121,9 @@ class DebtLoanService {
       ''',
       variables: type == null ? [] : [Variable.withString(type)],
       readsFrom: {database.debtsLoans, database.debtLoanRepayments},
-    ).get();
+    );
 
-    return rows.map((row) {
+  List<DebtLoanRecord> _records(List<QueryRow> rows) => rows.map((row) {
       final initialAmount = row.read<int>('initial_amount');
       final repaidAmount = row.read<int>('repaid_amount');
       final abandonedAmount = row.read<int>('abandoned_amount');
@@ -121,7 +143,6 @@ class DebtLoanService {
         abandonmentReason: row.readNullable<String>('abandonment_reason'),
       );
     }).toList();
-  }
 
   Future<List<DebtLoanRepaymentRecord>> getRepayments(int dossierId) async {
     final rows = await (database.select(database.debtLoanRepayments)

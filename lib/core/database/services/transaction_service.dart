@@ -13,6 +13,17 @@ class TransactionService {
         .watch();
   }
 
+  /// Operations of one wallet, the most recent first.
+  Stream<List<Transaction>> watchWalletTransactions(int walletId) {
+    return (database.select(database.transactions)
+          ..where((item) => item.walletId.equals(walletId))
+          ..orderBy([
+            (item) => OrderingTerm.desc(item.date),
+            (item) => OrderingTerm.desc(item.id),
+          ]))
+        .watch();
+  }
+
   Future<int> addIncome({
     required int walletId,
     required int amount,
