@@ -1,8 +1,53 @@
-
 import 'package:material_ui/material_ui.dart';
 
-class BackupScreen extends StatelessWidget {
+import '../../../core/database/app_database.dart';
+import '../../../core/database/services/backup_service.dart';
+
+class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
+
+  @override
+  State<BackupScreen> createState() => _BackupScreenState();
+}
+
+class _BackupScreenState extends State<BackupScreen> {
+  bool _isBackingUp = false;
+
+  Future<void> _createManualBackup() async {
+    if (_isBackingUp) return;
+
+    setState(() => _isBackingUp = true);
+
+    try {
+      final savedFile = await BackupService.createManualBackup(
+        database: appDatabase,
+      );
+
+      if (!mounted) return;
+
+      if (savedFile != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sauvegarde enregistrée avec succès.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Impossible de créer la sauvegarde. Veuillez réessayer.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBackingUp = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +77,6 @@ class BackupScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -73,9 +117,7 @@ class BackupScreen extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
-
             const Text(
               'Sauvegarde',
               style: TextStyle(
@@ -85,17 +127,15 @@ class BackupScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-
             _BackupOptionCard(
               icon: Icons.backup_outlined,
               title: 'Créer une sauvegarde',
               subtitle: 'Enregistrer une copie de vos données',
-              buttonLabel: 'Sauvegarder',
-              onTap: () {},
+              buttonLabel:
+                  _isBackingUp ? 'Préparation...' : 'Sauvegarder',
+              onTap: _isBackingUp ? null : _createManualBackup,
             ),
-
             const SizedBox(height: 14),
-
             _BackupOptionCard(
               icon: Icons.restore_rounded,
               title: 'Restaurer une sauvegarde',
@@ -103,9 +143,7 @@ class BackupScreen extends StatelessWidget {
               buttonLabel: 'Restaurer',
               onTap: () {},
             ),
-
             const SizedBox(height: 24),
-
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -165,7 +203,7 @@ class _BackupOptionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String buttonLabel;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _BackupOptionCard({
     required this.icon,
