@@ -621,6 +621,22 @@ flutter run -d <device_id>
 
 Remplacer `<device_id>` par l'identifiant retourné par `flutter devices`.
 
+### Compilation de la version Windows
+
+Le dépôt contient un workflow GitHub Actions qui compile automatiquement la version Windows sur un runner Windows distant. Il peut être lancé manuellement depuis l'onglet **Actions** de GitHub ou automatiquement à chaque push sur `fix/initial-pin-and-wallet-sync`.
+
+Le workflow :
+
+1. Génère les fichiers de plateforme Windows Flutter.
+2. Installe les dépendances avec `flutter pub get`.
+3. Compile l'application en mode Release avec `flutter build windows --release`.
+4. Regroupe l'exécutable et ses bibliothèques/fichiers nécessaires dans `SmartBudget-Windows.zip`.
+5. Publie cette archive comme artefact GitHub Actions pendant 14 jours.
+
+Pour récupérer l'application : ouvrir l'exécution réussie dans **Actions**, puis télécharger l'artefact **SmartBudget-Windows**. Après extraction, lancer `smart_budget.exe`. Il faut conserver les DLL et le dossier `data` à côté de l'exécutable : le fichier EXE seul ne suffit pas.
+
+La compilation Windows est automatisée, mais les parcours Windows (stockage sécurisé du PIN, base SQLite, notifications, sauvegarde/restauration et export PDF) doivent encore être testés sur Windows avant de déclarer cette plateforme validée.
+
 ---
 
 ## 12. Tests et validation
