@@ -267,7 +267,7 @@ class _BackupScreenState extends State<BackupScreen> {
                         ),
                         SizedBox(height: 5),
                         Text(
-                          'Fréquence prévue : chaque semaine',
+                          'Une copie locale est créée tous les 7 jours à l’ouverture de l’application.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
