@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/statistics_service.dart';
 import '../../../core/database/services/savings_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -116,7 +117,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -126,7 +127,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               // En-tête
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -135,7 +136,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF172033),
+                            color: context.palette.text,
                           ),
                         ),
                         SizedBox(height: 6),
@@ -143,7 +144,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           'Analyse de vos finances',
                           style: TextStyle(
                             fontSize: 15,
-                            color: Color(0xFF64748B),
+                            color: context.palette.secondaryText,
                           ),
                         ),
                       ],
@@ -151,17 +152,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   ),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.surface,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFFD8E1ED),
+                        color: context.palette.border,
                       ),
                     ),
                     child: IconButton(
                       onPressed: _selectCustomPeriod,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.calendar_month_outlined,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                   ),
@@ -174,10 +175,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: context.palette.neutralSurface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFFD8E1ED),
+                    color: context.palette.border,
                   ),
                 ),
                 child: Row(
@@ -201,7 +202,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? const Color(0xFF2563EB)
-                                : Colors.white,
+                                : context.palette.surface,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: FittedBox(
@@ -216,7 +217,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: isSelected
                                     ? Colors.white
-                                    : const Color(0xFF172033),
+                                    : context.palette.text,
                               ),
                             ),
                           ),
@@ -238,11 +239,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 builder: (context, snapshot) {
                   final summary = snapshot.data;
                   if (snapshot.hasError) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
                         'Impossible de charger les statistiques.',
-                        style: TextStyle(color: Color(0xFFDC2626)),
+                        style: TextStyle(color: context.palette.alert),
                       ),
                     );
                   }
@@ -257,8 +258,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                   ? '...'
                                   : _formatFcfa(summary.income),
                               icon: Icons.trending_up,
-                              color: const Color(0xFF16A34A),
-                              backgroundColor: const Color(0xFFDCFCE7),
+                              color: context.palette.positive,
+                              backgroundColor: context.palette.positiveSurface,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -269,8 +270,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                   ? '...'
                                   : _formatFcfa(summary.expenses),
                               icon: Icons.trending_down,
-                              color: const Color(0xFFDC2626),
-                              backgroundColor: const Color(0xFFFEE2E2),
+                              color: context.palette.alert,
+                              backgroundColor: context.palette.alertSurface,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -286,8 +287,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                         ? _formatFcfa(savingsSnapshot.data!)
                                         : '...',
                                 icon: Icons.savings_outlined,
-                                color: const Color(0xFF2563EB),
-                                backgroundColor: const Color(0xFFDBEAFE),
+                                color: context.palette.accent,
+                                backgroundColor: context.palette.infoSurface,
                               ),
                             ),
                           ),
@@ -348,9 +349,9 @@ class _FinancialSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD8E1ED)),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -375,9 +376,9 @@ class _FinancialSummaryCard extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: Color(0xFF64748B),
+              color: context.palette.secondaryText,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -437,27 +438,27 @@ class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD8E1ED)),
+        color: context.palette.surface, borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.palette.border),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03),
           blurRadius: 8, offset: const Offset(0, 3))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Dépenses par catégorie', style: TextStyle(fontSize: 17,
-          fontWeight: FontWeight.bold, color: Color(0xFF172033))),
+        Text('Dépenses par catégorie', style: TextStyle(fontSize: 17,
+          fontWeight: FontWeight.bold, color: context.palette.text)),
         const SizedBox(height: 5),
-        const Text('Touchez une part du graphique pour voir le détail.',
-          style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+        Text('Touchez une part du graphique pour voir le détail.',
+          style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
         const SizedBox(height: 22),
         if (summary == null)
           const SizedBox(height: 190, child: Center(child: CircularProgressIndicator()))
         else if (categories.isEmpty || total <= 0)
           SizedBox(height: 190, child: Center(child: Column(
-            mainAxisAlignment: MainAxisAlignment.center, children: const [
-              Icon(Icons.pie_chart_outline_rounded, size: 38, color: Color(0xFF94A3B8)),
+            mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.pie_chart_outline_rounded, size: 38, color: context.palette.mutedText),
               SizedBox(height: 10),
               Text('Aucune dépense enregistrée pour cette période.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
             ])))
         else ...[
           SizedBox(height: 210, child: Center(child: SizedBox(
@@ -490,12 +491,12 @@ class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
                   Text(selected == null ? _formatCategoryTotal(total)
                     : '${(categories[selected].amount * 100 / total).round()}%',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold,
-                      color: Color(0xFF172033))),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold,
+                      color: context.palette.text)),
                   const SizedBox(height: 4),
                   Text(selected == null ? 'Total dépensé' : categories[selected].category,
                     maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
                 ]))),
             ])))),
           const SizedBox(height: 18),
@@ -518,13 +519,13 @@ class _CategoryExpensesCardState extends State<_CategoryExpensesCard> {
                   const SizedBox(width: 9),
                   Expanded(child: Text(item.category, style: TextStyle(fontSize: 13,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: const Color(0xFF334155)))),
+                    color: context.palette.bodyText))),
                   Text('${percentage.toStringAsFixed(1)} %',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
                   const SizedBox(width: 12),
                   Text(_formatCategoryTotal(item.amount),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
-                      color: Color(0xFF172033))),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                      color: context.palette.text)),
                 ]),
               ),
             );
@@ -607,9 +608,9 @@ class _PeriodComparisonCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -621,12 +622,12 @@ class _PeriodComparisonCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Revenus et dépenses',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF172033),
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 5),
@@ -634,27 +635,27 @@ class _PeriodComparisonCard extends StatelessWidget {
                 monthlyBuckets
                     ? 'Comparaison par mois'
                     : 'Comparaison par jour',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF64748B),
+                  color: context.palette.secondaryText,
                 ),
               ),
               const SizedBox(height: 18),
-              const Row(
+              Row(
                 children: [
-                  _ChartLegend(color: Color(0xFF2563EB), label: 'Revenus'),
+                  _ChartLegend(color: context.palette.accent, label: 'Revenus'),
                   SizedBox(width: 20),
-                  _ChartLegend(color: Color(0xFFDC2626), label: 'Dépenses'),
+                  _ChartLegend(color: context.palette.alert, label: 'Dépenses'),
                 ],
               ),
               const SizedBox(height: 20),
               if (snapshot.hasError)
-                const SizedBox(
+                SizedBox(
                   height: 130,
                   child: Center(
                     child: Text(
                       'Impossible de charger la comparaison.',
-                      style: TextStyle(color: Color(0xFFDC2626)),
+                      style: TextStyle(color: context.palette.alert),
                     ),
                   ),
                 )
@@ -668,16 +669,16 @@ class _PeriodComparisonCard extends StatelessWidget {
                   height: 130,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'Aucun revenu ou dépense sur cette période.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: context.palette.secondaryText,
                       ),
                     ),
                   ),
@@ -719,7 +720,7 @@ class _PeriodComparisonCard extends StatelessWidget {
                                       width: barWidth,
                                       height: incomeHeight.clamp(0.0, 112.0).toDouble(),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB),
+                                        color: context.palette.accent,
                                         borderRadius: BorderRadius.circular(3),
                                       ),
                                     ),
@@ -728,7 +729,7 @@ class _PeriodComparisonCard extends StatelessWidget {
                                       width: barWidth,
                                       height: expenseHeight.clamp(0.0, 112.0).toDouble(),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFDC2626),
+                                        color: context.palette.alert,
                                         borderRadius: BorderRadius.circular(3),
                                       ),
                                     ),
@@ -740,9 +741,9 @@ class _PeriodComparisonCard extends StatelessWidget {
                                 height: 15,
                                 child: Text(
                                   showLabel ? point.label : '',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 9,
-                                    color: Color(0xFF64748B),
+                                    color: context.palette.secondaryText,
                                   ),
                                 ),
                               ),
@@ -757,18 +758,18 @@ class _PeriodComparisonCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Total des revenus : ${_formatAmount(points.fold<int>(0, (sum, point) => sum + point.income))}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Total des dépenses : ${_formatAmount(points.fold<int>(0, (sum, point) => sum + point.expenses))}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFFDC2626),
+                    color: context.palette.alert,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -791,7 +792,7 @@ class _ChartLegend extends StatelessWidget {
     Container(width: 9, height: 9,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
     const SizedBox(width: 6),
-    Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+    Text(label, style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
   ]);
 }
 
@@ -802,20 +803,20 @@ class _FinancialInsightCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: const Color(0xFFEFF6FF),
+      decoration: BoxDecoration(color: context.palette.infoSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFBFDBFE))),
+        border: Border.all(color: context.palette.infoBorder)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
-          Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF2563EB), size: 22),
+        Row(children: [
+          Icon(Icons.lightbulb_outline_rounded, color: context.palette.accent, size: 22),
           SizedBox(width: 10),
           Text('Bilan financier intelligent', style: TextStyle(fontSize: 15,
-            fontWeight: FontWeight.w600, color: Color(0xFF172033))),
+            fontWeight: FontWeight.w600, color: context.palette.text)),
         ]),
         const SizedBox(height: 12),
-        const Text('Vos conseils personnalisés apparaîtront ici '
+        Text('Vos conseils personnalisés apparaîtront ici '
           'après vos premières opérations.', style: TextStyle(fontSize: 13,
-          height: 1.5, color: Color(0xFF475569))),
+          height: 1.5, color: context.palette.bodyText)),
       ]),
     );
   }
@@ -859,48 +860,48 @@ class _SavingsEvolutionCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 10, offset: const Offset(0, 3))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Évolution de votre épargne', style: TextStyle(fontSize: 15,
-              fontWeight: FontWeight.w600, color: Color(0xFF172033))),
+            Text('Évolution de votre épargne', style: TextStyle(fontSize: 15,
+              fontWeight: FontWeight.w600, color: context.palette.text)),
             const SizedBox(height: 6),
             Text(monthlyBuckets ? 'Progression par mois' : 'Progression par jour',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
             const SizedBox(height: 18),
             if (snapshot.hasError)
-              const SizedBox(height: 130, child: Center(child: Text(
+              SizedBox(height: 130, child: Center(child: Text(
                 'Impossible de charger l’évolution de l’épargne.',
-                style: TextStyle(color: Color(0xFFDC2626)))))
+                style: TextStyle(color: context.palette.alert))))
             else if (!snapshot.hasData)
               const SizedBox(height: 130, child: Center(child: CircularProgressIndicator()))
             else if (points.isEmpty || !hasMovement)
               Container(height: 130, width: double.infinity,
-                decoration: BoxDecoration(color: const Color(0xFFF8FAFC),
+                decoration: BoxDecoration(color: context.palette.background,
                   borderRadius: BorderRadius.circular(12)),
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.savings_outlined, size: 32, color: Color(0xFF94A3B8)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.savings_outlined, size: 32, color: context.palette.mutedText),
                   SizedBox(height: 8),
                   Text('Aucun mouvement d’épargne sur cette période.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
                 ]))
             else ...[
               SizedBox(height: 150, width: double.infinity,
-                child: CustomPaint(painter: _SavingsEvolutionPainter(
+                child: CustomPaint(painter: _SavingsEvolutionPainter(palette: context.palette, 
                   values: points.map((point) => point.amount.toDouble()).toList()))),
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(points.first.label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                Text(points.last.label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                Text(points.first.label, style: TextStyle(fontSize: 10, color: context.palette.secondaryText)),
+                Text(points.last.label, style: TextStyle(fontSize: 10, color: context.palette.secondaryText)),
               ]),
               const SizedBox(height: 10),
               Text('Épargne à la fin de la période : ${_formatAmount(points.last.amount)}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                  color: Color(0xFF16A34A))),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                  color: context.palette.positive)),
             ],
           ]),
         );
@@ -911,7 +912,8 @@ class _SavingsEvolutionCard extends StatelessWidget {
 
 class _SavingsEvolutionPainter extends CustomPainter {
   final List<double> values;
-  const _SavingsEvolutionPainter({required this.values});
+  final AppPalette palette;
+  const _SavingsEvolutionPainter({required this.values, required this.palette});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -925,7 +927,7 @@ class _SavingsEvolutionPainter extends CustomPainter {
     final minValue = values.reduce(math.min);
     final maxValue = values.reduce(math.max);
     final range = (maxValue - minValue).abs() < 1 ? 1.0 : maxValue - minValue;
-    final gridPaint = Paint()..color = const Color(0xFFE2E8F0)..strokeWidth = 1;
+    final gridPaint = Paint()..color = palette.subtleBorder..strokeWidth = 1;
     for (var i = 0; i < 4; i++) {
       final y = top + chartHeight * i / 3;
       canvas.drawLine(Offset(left, y), Offset(size.width - right, y), gridPaint);
@@ -939,11 +941,11 @@ class _SavingsEvolutionPainter extends CustomPainter {
       points.add(point);
       if (i == 0) { path.moveTo(x, y); } else { path.lineTo(x, y); }
     }
-    final linePaint = Paint()..color = const Color(0xFF16A34A)
+    final linePaint = Paint()..color = palette.positive
       ..style = PaintingStyle.stroke..strokeWidth = 3
       ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, linePaint);
-    final dotPaint = Paint()..color = const Color(0xFF16A34A);
+    final dotPaint = Paint()..color = palette.positive;
     for (final point in points) {
       canvas.drawCircle(point, 3.5, dotPaint);
     }
@@ -951,5 +953,5 @@ class _SavingsEvolutionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SavingsEvolutionPainter oldDelegate) =>
-      oldDelegate.values != values;
+      oldDelegate.values != values || oldDelegate.palette != palette;
 }

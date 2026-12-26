@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:cryptography/dart.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,20 +10,8 @@ import 'package:smart_budget/core/security/pin_service.dart';
 import 'package:smart_budget/features/debts_loans/presentation/debt_loan_filter.dart';
 import 'package:smart_budget/features/debts_loans/presentation/debt_loans_screen.dart';
 
+import '../../support/fast_cryptography.dart';
 import '../../support/flow_helpers.dart';
-
-/// Real PIN logic with a cheap hash, so the flow stays quick to run.
-class _FastCryptography extends DartCryptography {
-  _FastCryptography() : super();
-
-  @override
-  Pbkdf2 pbkdf2({
-    required MacAlgorithm macAlgorithm,
-    required int iterations,
-    required int bits,
-  }) =>
-      super.pbkdf2(macAlgorithm: macAlgorithm, iterations: 1, bits: bits);
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +19,7 @@ void main() {
   late Directory directory;
 
   setUpAll(() async {
-    Cryptography.instance = _FastCryptography();
+    Cryptography.instance = FastCryptography();
     directory = useTemporaryDatabase();
     FlutterSecureStorage.setMockInitialValues({});
     await PinService().savePin('1234');

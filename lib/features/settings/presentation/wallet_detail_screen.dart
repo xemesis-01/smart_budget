@@ -5,6 +5,7 @@ import '../../../core/database/services/wallet_service.dart';
 import '../../../core/security/pin_service.dart';
 import 'lock_screen.dart';
 import 'edit_wallet_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class WalletDetailScreen extends StatefulWidget {
   final WalletBalance wallet;
@@ -60,7 +61,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 32),
+        icon: Icon(Icons.warning_amber_rounded, color: context.palette.alert, size: 32),
         title: const Text('Supprimer ce portefeuille ?'),
         content: Text(
           'Le portefeuille « ${widget.wallet.name} » sera supprimé. '
@@ -69,7 +70,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(backgroundColor: context.palette.alert),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Continuer'),
           ),
@@ -122,13 +123,13 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF64748B), size: 21),
+          Icon(icon, color: context.palette.secondaryText, size: 21),
           const SizedBox(width: 12),
-          Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13))),
+          Expanded(child: Text(label, style: TextStyle(color: context.palette.secondaryText, fontSize: 13))),
           const SizedBox(width: 12),
           Flexible(
             child: Text(value, textAlign: TextAlign.end,
-                style: const TextStyle(color: Color(0xFF172033), fontWeight: FontWeight.w600, fontSize: 13)),
+                style: TextStyle(color: context.palette.text, fontWeight: FontWeight.w600, fontSize: 13)),
           ),
         ],
       ),
@@ -139,10 +140,10 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
   Widget build(BuildContext context) {
     final wallet = widget.wallet;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Détail du portefeuille', style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: ListView(
@@ -168,15 +169,15 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          const Text('Propriétés du portefeuille',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF172033))),
+          Text('Propriétés du portefeuille',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.palette.text)),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.subtleBorder),
             ),
             child: Column(
               children: [
@@ -200,8 +201,8 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Modifier le portefeuille'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(color: Color(0xFF2563EB)),
+                foregroundColor: context.palette.accent,
+                side: BorderSide(color: context.palette.accent),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
@@ -217,19 +218,19 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
                   : const Icon(Icons.delete_outline),
               label: const Text('Supprimer le portefeuille'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFDC2626),
-                side: const BorderSide(color: Color(0xFFDC2626)),
+                foregroundColor: context.palette.alert,
+                side: BorderSide(color: context.palette.alert),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'La suppression nécessite une confirmation et le code PIN. '
             'Les portefeuilles ayant un historique financier sont protégés et ne peuvent pas être supprimés.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 12, height: 1.5),
+            style: TextStyle(color: context.palette.secondaryText, fontSize: 12, height: 1.5),
           ),
         ],
       ),

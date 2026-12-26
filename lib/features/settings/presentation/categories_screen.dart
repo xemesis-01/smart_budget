@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/expense_category_service.dart';
 import '../../activities/presentation/category_name_dialog.dart';
+import '../../../app/theme/app_palette.dart';
 
 enum _CategoryAction { rename, delete }
 
@@ -65,8 +66,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded,
-            color: Color(0xFFDC2626), size: 32),
+        icon: Icon(Icons.warning_amber_rounded,
+            color: context.palette.alert, size: 32),
         title: const Text('Supprimer cette catégorie ?'),
         content: Text(
           '« ${category.name} » ne sera plus proposée et son plafond sera '
@@ -79,7 +80,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626)),
+                backgroundColor: context.palette.alert),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Supprimer'),
           ),
@@ -96,16 +97,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Catégories',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -129,11 +130,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
             children: [
-              const Text(
+              Text(
                 'Les catégories les plus utilisées apparaissent en premier. '
                 'Celles fournies par défaut peuvent être renommées, mais pas supprimées.',
                 style: TextStyle(
-                    fontSize: 13, height: 1.5, color: Color(0xFF64748B)),
+                    fontSize: 13, height: 1.5, color: context.palette.secondaryText),
               ),
               const SizedBox(height: 20),
               ...snapshot.data!.map(_categoryCard),
@@ -150,9 +151,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD8E1ED)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         children: [
@@ -162,10 +163,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               children: [
                 Text(
                   category.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF172033),
+                    color: context.palette.text,
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -173,14 +174,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   '${item.usageCount} dépense(s)'
                   '${category.isDefault ? ' • Par défaut' : ''}',
                   style:
-                      const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      TextStyle(fontSize: 12, color: context.palette.secondaryText),
                 ),
               ],
             ),
           ),
           PopupMenuButton<_CategoryAction>(
             tooltip: 'Actions pour ${category.name}',
-            iconColor: const Color(0xFF64748B),
+            iconColor: context.palette.secondaryText,
             onSelected: (action) => switch (action) {
               _CategoryAction.rename => _rename(category),
               _CategoryAction.delete => _delete(category),
@@ -191,10 +192,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 child: Text('Renommer'),
               ),
               if (!category.isDefault)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _CategoryAction.delete,
                   child: Text('Supprimer',
-                      style: TextStyle(color: Color(0xFFDC2626))),
+                      style: TextStyle(color: context.palette.alert)),
                 ),
             ],
           ),

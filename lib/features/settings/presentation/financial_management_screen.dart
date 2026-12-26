@@ -5,6 +5,7 @@ import 'categories_screen.dart';
 import 'category_limits_screen.dart';
 import 'monthly_budget_screen.dart';
 import 'wallets_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class FinancialManagementScreen extends StatelessWidget {
   const FinancialManagementScreen({super.key});
@@ -12,16 +13,16 @@ class FinancialManagementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Gestion financière',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -29,11 +30,11 @@ class FinancialManagementScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Organisez vos finances personnelles',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             const SizedBox(height: 24),
@@ -123,10 +124,10 @@ class _FinancialOptionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: const Color(0xFFD8E1ED),
+            color: context.palette.border,
           ),
           boxShadow: [
             BoxShadow(
@@ -142,12 +143,12 @@ class _FinancialOptionCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
-                color: const Color(0xFF2563EB),
+                color: context.palette.accent,
                 size: 24,
               ),
             ),
@@ -158,26 +159,26 @@ class _FinancialOptionCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFF94A3B8),
+              color: context.palette.mutedText,
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
 import '../../../core/notifications/debt_loan_notification_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class DebtLoanFormScreen extends StatefulWidget {
   final String initialType;
@@ -133,13 +134,13 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
     final isDebt = _type == 'debt';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           widget.dossier == null ? 'Nouveau dossier' : 'Modifier le dossier',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SafeArea(
@@ -151,7 +152,7 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDebt ? const Color(0xFFFEF2F2) : const Color(0xFFF0FDF4),
+                  color: isDebt ? context.palette.alertSurface : context.palette.positiveSurface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
@@ -159,7 +160,7 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                       ? 'Enregistre une somme que tu dois rembourser.'
                       : 'Enregistre une somme que tu as prêtée et que tu dois recevoir.',
                   style: TextStyle(
-                    color: isDebt ? const Color(0xFF991B1B) : const Color(0xFF166534),
+                    color: isDebt ? context.palette.alertText : context.palette.positiveText,
                     fontSize: 13,
                   ),
                 ),
@@ -173,7 +174,7 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   helperText: widget.canChangeType
                       ? null
                       : 'Le type ne peut plus changer après un remboursement.',
@@ -191,13 +192,13 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                 controller: _personController,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 120,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nom de la personne *',
                   hintText: 'Ex. : Amadou Traoré',
                   prefixIcon: Icon(Icons.person_outline),
                   border: OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -210,14 +211,14 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
               TextFormField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Montant initial *',
                   hintText: 'Ex. : 25000',
                   suffixText: 'FCFA',
                   prefixIcon: Icon(Icons.payments_outlined),
                   border: OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                 ),
                 validator: (value) {
                   final amount = int.tryParse((value ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
@@ -256,13 +257,13 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                 maxLines: 3,
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Description (facultative)',
                   hintText: 'Ajouter une précision...',
                   alignLabelWithHint: true,
                   border: OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                 ),
               ),
               const SizedBox(height: 24),

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/category_limit_service.dart';
 import '../../../core/utils/money_format.dart';
+import '../../../app/theme/app_palette.dart';
 
 /// Shows what is left of a category limit while an expense is being entered.
 /// It warns about an overrun but never prevents saving.
@@ -68,8 +68,8 @@ class _CategoryLimitNoticeState extends State<CategoryLimitNotice> {
                         : Icons.speed_rounded,
                     size: 18,
                     color: exceeded > 0
-                        ? AppColors.alert
-                        : const Color(0xFF64748B),
+                        ? context.palette.alert
+                        : context.palette.secondaryText,
                   ),
                   const SizedBox(width: 7),
                   Expanded(
@@ -83,8 +83,8 @@ class _CategoryLimitNoticeState extends State<CategoryLimitNotice> {
                         fontWeight:
                             exceeded > 0 ? FontWeight.w600 : FontWeight.w400,
                         color: exceeded > 0
-                            ? AppColors.alert
-                            : const Color(0xFF64748B),
+                            ? context.palette.alert
+                            : context.palette.secondaryText,
                       ),
                     ),
                   ),

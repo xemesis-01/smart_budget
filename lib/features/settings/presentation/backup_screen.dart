@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/backup_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -180,16 +181,16 @@ class _BackupScreenState extends State<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Sauvegarde et restauration',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -197,11 +198,11 @@ class _BackupScreenState extends State<BackupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Protégez vos données financières',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             const SizedBox(height: 24),
@@ -209,18 +210,18 @@ class _BackupScreenState extends State<BackupScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: const Color(0xFFBFDBFE),
+                  color: context.palette.infoBorder,
                 ),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.cloud_done_outlined,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     size: 30,
                   ),
                   SizedBox(height: 14),
@@ -229,7 +230,7 @@ class _BackupScreenState extends State<BackupScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -239,19 +240,19 @@ class _BackupScreenState extends State<BackupScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: Color(0xFF475569),
+                      color: context.palette.bodyText,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Sauvegarde',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF172033),
+                color: context.palette.text,
               ),
             ),
             const SizedBox(height: 12),
@@ -275,17 +276,17 @@ class _BackupScreenState extends State<BackupScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: const Color(0xFFD8E1ED),
+                  color: context.palette.border,
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.schedule_rounded,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     size: 24,
                   ),
                   const SizedBox(width: 12),
@@ -293,20 +294,20 @@ class _BackupScreenState extends State<BackupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Sauvegarde automatique',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF172033),
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
+                        Text(
                           'Une copie locale est créée tous les 7 jours à l’ouverture de l’application.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: context.palette.secondaryText,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -322,8 +323,8 @@ class _BackupScreenState extends State<BackupScreen> {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: _lastAutomaticBackup != null
-                                ? const Color(0xFF16A34A)
-                                : const Color(0xFF64748B),
+                                ? context.palette.positive
+                                : context.palette.secondaryText,
                           ),
                         ),
                       ],
@@ -334,8 +335,8 @@ class _BackupScreenState extends State<BackupScreen> {
                         ? Icons.check_circle_outline_rounded
                         : Icons.info_outline_rounded,
                     color: _lastAutomaticBackup != null
-                        ? const Color(0xFF16A34A)
-                        : const Color(0xFF64748B),
+                        ? context.palette.positive
+                        : context.palette.secondaryText,
                   ),
                 ],
               ),
@@ -367,10 +368,10 @@ class _BackupOptionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color(0xFFD8E1ED),
+          color: context.palette.border,
         ),
         boxShadow: [
           BoxShadow(
@@ -389,12 +390,12 @@ class _BackupOptionCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: context.palette.infoSurface,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(
                   icon,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.accent,
                   size: 24,
                 ),
               ),
@@ -405,18 +406,18 @@ class _BackupOptionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: context.palette.secondaryText,
                       ),
                     ),
                   ],
@@ -430,9 +431,9 @@ class _BackupOptionCard extends StatelessWidget {
             child: OutlinedButton(
               onPressed: onTap,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(
-                  color: Color(0xFFBFDBFE),
+                foregroundColor: context.palette.accent,
+                side: BorderSide(
+                  color: context.palette.infoBorder,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

@@ -12,6 +12,7 @@ import '../../../core/database/services/monthly_budget_service.dart';
 import '../../activities/presentation/activities_screen.dart';
 
 import 'package:go_router/go_router.dart';
+import '../../../app/theme/app_palette.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -66,12 +67,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Bonjour 👋',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -79,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Voici votre situation financière',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.grey.shade600,
+                        color: context.palette.secondaryText,
                       ),
                     ),
                   ],
@@ -88,12 +89,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: context.palette.surface,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.notifications_none_rounded,
-                    color: AppColors.text,
+                    color: context.palette.text,
                     size: 25,
                   ),
                 ),
@@ -211,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Dépense',
                     subtitle: 'Ajouter une dépense',
                     icon: Icons.arrow_upward_rounded,
-                    color: AppColors.alert,
+                    color: context.palette.alert,
                     onTap: () {
                       context.push('/expense/new');
                     },
@@ -223,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Ajouter',
                     subtitle: 'Ajouter de l’argent',
                     icon: Icons.add_rounded,
-                    color: AppColors.positive,
+                    color: context.palette.positive,
                     onTap: () => context.push('/income/new'),
                   ),
                 ),
@@ -268,7 +269,7 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.palette.surface,
       borderRadius: BorderRadius.circular(20),
       elevation: 3,
       shadowColor: Colors.black.withValues(alpha: 0.08),
@@ -282,7 +283,7 @@ class _QuickAction extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFFD8E1ED),
+              color: context.palette.border,
               width: 1,
             ),
           ),
@@ -305,10 +306,10 @@ class _QuickAction extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 5),
@@ -316,7 +317,7 @@ class _QuickAction extends StatelessWidget {
                 subtitle,
                 style: TextStyle(
                   fontSize: 11,
-                  color: Colors.grey.shade600,
+                  color: context.palette.secondaryText,
                 ),
               ),
             ],
@@ -355,9 +356,9 @@ class _MonthlyBudgetCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFD8E1ED)),
+              border: Border.all(color: context.palette.border),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.04),
@@ -372,28 +373,28 @@ class _MonthlyBudgetCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Budget mensuel', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+                    Text('Budget mensuel', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.palette.text)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10)),
-                      child: const Text('Ce mois', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600)),
+                      decoration: BoxDecoration(color: context.palette.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10)),
+                      child: Text('Ce mois', style: TextStyle(color: context.palette.accent, fontSize: 12, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
-                const Text('Budget total', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                Text('Budget total', style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
                 const SizedBox(height: 5),
-                Text(summary.budget == 0 ? 'À définir' : _format(summary.budget), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.text)),
+                Text(summary.budget == 0 ? 'À définir' : _format(summary.budget), style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: context.palette.text)),
                 const SizedBox(height: 20),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(value: summary.progress, minHeight: 9, backgroundColor: const Color(0xFFE8EEF7), valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary)),
+                  child: LinearProgressIndicator(value: summary.progress, minHeight: 9, backgroundColor: context.palette.subtleBorder, valueColor: AlwaysStoppedAnimation<Color>(context.palette.accent)),
                 ),
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    Expanded(child: _BudgetInfo(label: 'Dépensé', amount: _format(summary.spent), color: AppColors.alert)),
-                    Expanded(child: _BudgetInfo(label: 'Restant', amount: _format(remaining), color: remaining < 0 ? AppColors.alert : AppColors.positive)),
+                    Expanded(child: _BudgetInfo(label: 'Dépensé', amount: _format(summary.spent), color: context.palette.alert)),
+                    Expanded(child: _BudgetInfo(label: 'Restant', amount: _format(remaining), color: remaining < 0 ? context.palette.alert : context.palette.positive)),
                   ],
                 ),
                 if (summary.budget > 0 && exceeded > 0) ...[
@@ -401,20 +402,20 @@ class _MonthlyBudgetCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
-                        color: AppColors.alert,
+                        color: context.palette.alert,
                         size: 18,
                       ),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           'Vous avez dépassé votre budget mensuel de ${_format(exceeded)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             height: 1.4,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.alert,
+                            color: context.palette.alert,
                           ),
                         ),
                       ),
@@ -422,7 +423,7 @@ class _MonthlyBudgetCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 12),
-                Text(summary.budget == 0 ? 'Touchez pour définir votre budget' : 'Touchez pour modifier votre budget', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                Text(summary.budget == 0 ? 'Touchez pour définir votre budget' : 'Touchez pour modifier votre budget', style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
               ],
             ),
           ),
@@ -461,9 +462,9 @@ class _BudgetInfo extends StatelessWidget {
             const SizedBox(width: 7),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey,
+                color: context.palette.secondaryText,
               ),
             ),
           ],
@@ -471,10 +472,10 @@ class _BudgetInfo extends StatelessWidget {
         const SizedBox(height: 7),
         Text(
           amount,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: AppColors.text,
+            color: context.palette.text,
           ),
         ),
       ],
@@ -510,7 +511,7 @@ class _DailyRecommendationCard extends StatelessWidget {
 
         String message;
         String? amountLabel;
-        Color accentColor = const Color(0xFF2563EB);
+        Color accentColor = context.palette.accent;
         IconData icon = Icons.lightbulb_outline_rounded;
 
         if (summary.budget <= 0) {
@@ -518,12 +519,12 @@ class _DailyRecommendationCard extends StatelessWidget {
         } else if (summary.exceeded > 0) {
           message = 'Votre budget est dépassé. Évitez les dépenses non essentielles jusqu’à la fin du mois.';
           amountLabel = 'Dépassement : ${_formatMoney(summary.exceeded)}';
-          accentColor = AppColors.alert;
+          accentColor = context.palette.alert;
           icon = Icons.warning_amber_rounded;
         } else if (summary.remaining == 0) {
           message = 'Vous avez utilisé tout votre budget mensuel. Évitez les dépenses supplémentaires.';
           amountLabel = 'Budget restant : 0 FCFA';
-          accentColor = AppColors.alert;
+          accentColor = context.palette.alert;
           icon = Icons.info_outline_rounded;
         } else {
           message = 'Pour respecter votre budget, essayez de ne pas dépasser ce montant aujourd’hui. Le conseil sera recalculé après chaque dépense.';
@@ -533,9 +534,9 @@ class _DailyRecommendationCard extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
+            color: context.palette.infoSurface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
+            border: Border.all(color: context.palette.infoBorder),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,7 +544,7 @@ class _DailyRecommendationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: accentColor, size: 24),
@@ -553,12 +554,12 @@ class _DailyRecommendationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Conseil du jour',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E3A8A),
+                        color: context.palette.infoText,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -575,19 +576,19 @@ class _DailyRecommendationCard extends StatelessWidget {
                     ],
                     Text(
                       message,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
-                        color: Color(0xFF334155),
+                        color: context.palette.bodyText,
                       ),
                     ),
                     if (summary.budget > 0 && summary.exceeded == 0 && summary.remaining > 0) ...[
                       const SizedBox(height: 5),
                       Text(
                         '$daysRemaining jour(s) restant(s), aujourd’hui inclus.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: context.palette.secondaryText,
                         ),
                       ),
                     ],
@@ -631,9 +632,9 @@ class _SavingsSummaryCard extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -653,49 +654,49 @@ class _SavingsSummaryCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: context.palette.positiveSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.savings_outlined,
-                        color: Color(0xFF16A34A),
+                        color: context.palette.positive,
                         size: 24,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Mon épargne',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF172033),
+                          color: context.palette.text,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 16,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Total épargné',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF64748B),
+                  color: context.palette.secondaryText,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 snapshot.hasError ? 'Indisponible' : _formatMoney(totalSaved),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF172033),
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 16),
@@ -704,9 +705,9 @@ class _SavingsSummaryCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFE2E8F0),
-                  valueColor: const AlwaysStoppedAnimation(
-                    Color(0xFF16A34A),
+                  backgroundColor: context.palette.subtleBorder,
+                  valueColor: AlwaysStoppedAnimation(
+                    context.palette.positive,
                   ),
                 ),
               ),
@@ -716,17 +717,17 @@ class _SavingsSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     '${summary?.activeGoals ?? 0} objectif(s) actif(s)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ),
                   Text(
                     '${summary?.completedGoals ?? 0} atteint(s) • $progressPercent %',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF16A34A),
+                      color: context.palette.positive,
                     ),
                   ),
                 ],
@@ -761,9 +762,9 @@ class _DebtSummaryCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -780,7 +781,7 @@ class _DebtSummaryCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEDD5),
+                      color: context.palette.warningSurface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
@@ -790,37 +791,37 @@ class _DebtSummaryCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Dettes et prêts',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 16,
-                    color: Color(0xFF64748B),
+                    color: context.palette.secondaryText,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
-              const _DebtInfo(
+              _DebtInfo(
                 label: 'À rembourser',
                 amount: 'Voir les dossiers',
-                color: Color(0xFFDC2626),
+                color: context.palette.alert,
                 icon: Icons.arrow_upward_rounded,
               ),
               const SizedBox(height: 16),
-              const Divider(color: Color(0xFFE2E8F0)),
+              Divider(color: context.palette.subtleBorder),
               const SizedBox(height: 16),
-              const _DebtInfo(
+              _DebtInfo(
                 label: 'À recevoir',
                 amount: 'Voir les dossiers',
-                color: Color(0xFF16A34A),
+                color: context.palette.positive,
                 icon: Icons.arrow_downward_rounded,
               ),
             ],
@@ -853,9 +854,9 @@ class _DebtInfo extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: Color(0xFF64748B),
+              color: context.palette.secondaryText,
             ),
           ),
         ),
@@ -908,7 +909,7 @@ class _RecentTransactionsCard extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -935,10 +936,10 @@ class _RecentTransactionsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFD8E1ED),
+          color: context.palette.border,
         ),
         boxShadow: [
           BoxShadow(
@@ -954,20 +955,20 @@ class _RecentTransactionsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Transactions récentes',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF172033),
+                  color: context.palette.text,
                 ),
               ),
               TextButton(
                 onPressed: () => context.go('/activities'),
-                child: const Text(
+                child: Text(
                   'Voir tout',
                   style: TextStyle(
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -997,7 +998,7 @@ class _RecentTransactionsCard extends StatelessWidget {
               final transactions = snapshot.data!.take(3).toList();
 
               if (transactions.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Center(
                     child: Column(
@@ -1005,7 +1006,7 @@ class _RecentTransactionsCard extends StatelessWidget {
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 38,
-                          color: Color(0xFF64748B),
+                          color: context.palette.secondaryText,
                         ),
                         SizedBox(height: 12),
                         Text(
@@ -1014,7 +1015,7 @@ class _RecentTransactionsCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF172033),
+                            color: context.palette.text,
                           ),
                         ),
                         SizedBox(height: 6),
@@ -1023,7 +1024,7 @@ class _RecentTransactionsCard extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: context.palette.secondaryText,
                           ),
                         ),
                       ],

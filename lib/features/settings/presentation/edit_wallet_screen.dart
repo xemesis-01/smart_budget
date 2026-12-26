@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class EditWalletScreen extends StatefulWidget {
   final WalletBalance wallet;
@@ -74,10 +75,10 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Modifier le portefeuille', style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -95,7 +96,7 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
                 decoration: InputDecoration(
                   hintText: 'Ex : Mon compte Orange Money',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 validator: (value) => value == null || value.trim().isEmpty
@@ -109,7 +110,7 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
                 initialValue: _walletTypes.contains(_selectedType) ? _selectedType : 'Autre',
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 items: _walletTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))).toList(),
@@ -132,7 +133,7 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
                   decoration: InputDecoration(
                     hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.palette.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   validator: (value) => _selectedType == 'Autre' && (value == null || value.trim().isEmpty)

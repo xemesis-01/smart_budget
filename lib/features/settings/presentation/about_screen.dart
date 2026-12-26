@@ -1,5 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
+import '../../../app/theme/app_palette.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -7,16 +8,16 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'À propos',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -41,33 +42,33 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 18),
 
-            const Text(
+            Text(
               'Smart Budget',
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF172033),
+                color: context.palette.text,
               ),
             ),
 
             const SizedBox(height: 6),
 
-            const Text(
+            Text(
               'Version 1.0.0',
               style: TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
 
             const SizedBox(height: 12),
 
-            const Text(
+            Text(
               'Gérez votre argent intelligemment.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
 
@@ -100,11 +101,11 @@ class AboutScreen extends StatelessWidget {
 
             const SizedBox(height: 32),
 
-            const Text(
+            Text(
               'Smart Budget © 2026',
               style: TextStyle(
                 fontSize: 12,
-                color: Color(0xFF94A3B8),
+                color: context.palette.mutedText,
               ),
             ),
           ],
@@ -135,10 +136,10 @@ class _AboutOptionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: const Color(0xFFD8E1ED),
+            color: context.palette.border,
           ),
           boxShadow: [
             BoxShadow(
@@ -154,12 +155,12 @@ class _AboutOptionCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
-                color: const Color(0xFF2563EB),
+                color: context.palette.accent,
                 size: 24,
               ),
             ),
@@ -170,26 +171,26 @@ class _AboutOptionCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFF94A3B8),
+              color: context.palette.mutedText,
             ),
           ],
         ),

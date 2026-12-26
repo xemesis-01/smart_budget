@@ -254,12 +254,18 @@ Les écrans et leur présentation sont déjà en place. Le principe retenu est d
 - Demande du PIN à l'ouverture de l'application.
 - Modification du PIN.
 - Stockage sécurisé des éléments de vérification du PIN.
+- Délai de verrouillage au choix : immédiat (dès la sortie de l'application), 30 secondes, 1 minute (par défaut) ou 5 minutes. En mode immédiat, l'application se verrouille aussi après 1 minute sans utilisation.
+- Le verrouillage masque l'écran en cours sans le détruire : une saisie commencée est retrouvée après le PIN.
+- La biométrie est reportée après la V1 ; son option est masquée.
 - Aucun compteur de tentatives erronées ni verrouillage temporaire après plusieurs erreurs dans la version 1.
 
 **Préférences**
 - Thème système clair/sombre par défaut.
-- Le choix manuel du thème clair ou sombre est prévu.
-- Préférences de langue et de notifications visibles dans l'interface ; leur persistance et leur fonctionnement complet doivent être vérifiés.
+- Choix manuel du thème clair ou sombre.
+- Les notifications utilisent la base complète des fuseaux horaires : la base réduite ne contient pas `Africa/Bamako` et bloquait leur initialisation.
+- Notifications : un réglage général, un pour le budget (dépassement du budget mensuel ou d'un plafond) et un pour les échéances des dettes et prêts. Un message signale un blocage par Android.
+- Le français est la seule langue de la V1.
+- Les préférences sont propres à l'appareil : elles ne font pas partie des sauvegardes.
 
 **Gestion financière**
 - Accès aux portefeuilles.
@@ -283,8 +289,8 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Gestion des catégories depuis Paramètres | Ajout, renommage et suppression. Renommer met aussi à jour les dépenses passées ; supprimer conserve leur nom. Les catégories par défaut ne peuvent pas être supprimées. Validé sur le Samsung Galaxy S23. |
 | Limites par catégorie | Plafond mensuel facultatif par catégorie, avec suivi du mois. Un dépassement déclenche un avertissement dans le formulaire de dépense, sans bloquer l'enregistrement. Validé sur le Samsung Galaxy S23. |
 | Renouvellement du budget | Choix entre reconduire le même montant (par défaut) et repartir à 0 chaque mois. Le budget du mois en cours est conservé lors du changement. Validé sur le Samsung Galaxy S23. |
-| Préférences persistantes | Vérifier et finaliser l'enregistrement du thème, de la langue et des préférences de notification. |
-| Biométrie et délai de verrouillage | Contrôles visibles ; fonctionnement réel et persistance à finaliser si conservés dans le périmètre V1. |
+| Préférences persistantes | Thème, délai de verrouillage et notifications enregistrés sur l'appareil. Validé sur le Samsung Galaxy S23. |
+| Biométrie et délai de verrouillage | Délai de verrouillage appliqué et conservé, validé sur le Samsung Galaxy S23. Biométrie reportée après la V1. |
 | Conditions, confidentialité et assistance | Entrées visibles dans À propos ; destinations et contenus à définir/relier. |
 
 ### 4.1 Sauvegarde et restauration : décisions retenues
@@ -331,7 +337,6 @@ Les éléments ci-dessous ont été volontairement reportés pour ne pas interro
 |---|---|---|
 | Annulation d'un ajout d'épargne | Une erreur/assertion `_dependents.isEmpty` a été observée lorsqu'on annule le parcours d'ajout après avoir saisi un montant. | Stabilisation finale. |
 | Annulation d'une opération de dette/prêt | Un problème similaire du bouton Annuler a été observé après la saisie du montant dans un parcours de dette/prêt. | Stabilisation finale. |
-| Permission de notifications | La demande d'autorisation de notifications n'apparaissait pas comme attendu après l'ajout du plugin. | Vérification sur appareil Android et stabilisation. |
 | Filtre de dates personnalisé des statistiques | Le filtre personnalisé ne permettait pas correctement de sélectionner les dates. | Reprise du filtre Statistiques. |
 
 Ces points sont des anomalies connues et reportées, pas des fonctionnalités considérées comme terminées. Une correction ne doit pas introduire de régression dans les parcours déjà validés.
@@ -449,7 +454,8 @@ Ces valeurs constituent les repères du design existant ; elles ne doivent pas �
 - Thème système clair/sombre comme comportement par défaut.
 - Thème clair : fond `#F8FAFC), surfaces blanches, texte `#172033`.
 - Thème sombre : fond `#0F172A), surfaces `#1E293B`.
-- Bleu principal `#2563EB` conservé comme couleur d'accent.
+- Bleu principal `#2563EB` conservé comme couleur d'accent ; en thème sombre, les textes et icônes bleus utilisent `#60A5FA` pour rester lisibles.
+- Les couleurs qui changent avec le thème sont définies dans `app_palette.dart` et lues par `context.palette`.
 
 ---
 
@@ -497,6 +503,7 @@ lib/
 │   │   ├── tables/
 │   │   └── services/
 │   ├── notifications/
+│   ├── preferences/
 │   └── security/
 └── features/
     ├── activities/

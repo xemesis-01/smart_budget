@@ -5,6 +5,7 @@ import '../../../core/database/services/debt_loan_service.dart';
 import 'debt_loan_filter.dart';
 import 'debt_loan_form_screen.dart';
 import 'debt_loan_detail_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class DebtLoansScreen extends StatefulWidget {
   const DebtLoansScreen({super.key});
@@ -73,13 +74,13 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text(
           'Dettes et prêts',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
         actions: [
           IconButton(
@@ -90,9 +91,9 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
         ],
         bottom: TabBar(
           controller: _tabs,
-          labelColor: const Color(0xFF1E3A8A),
-          unselectedLabelColor: const Color(0xFF64748B),
-          indicatorColor: const Color(0xFF1E3A8A),
+          labelColor: context.palette.infoText,
+          unselectedLabelColor: context.palette.secondaryText,
+          indicatorColor: context.palette.infoText,
           tabs: const [
             Tab(text: 'À rembourser'),
             Tab(text: 'À recevoir'),
@@ -120,7 +121,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+                    Icon(Icons.error_outline, size: 40, color: context.palette.alert),
                     const SizedBox(height: 12),
                     const Text('Impossible de charger les dossiers.'),
                     TextButton(onPressed: () => _reload(), child: const Text('Réessayer')),
@@ -203,7 +204,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 isDebt ? 'Mes dettes' : 'Mes prêts accordés',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
-              Text('${visible.length} dossier(s)', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+              Text('${visible.length} dossier(s)', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 10),
@@ -213,12 +214,12 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
             _searchAndFilters(),
             const SizedBox(height: 14),
             if (visible.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 30),
                 child: Text(
                   'Aucun dossier ne correspond à cette recherche.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B)),
+                  style: TextStyle(color: context.palette.secondaryText),
                 ),
               )
             else
@@ -247,10 +248,10 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                     icon: const Icon(Icons.close),
                   ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: context.palette.surface,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFD8E1ED)),
+              borderSide: BorderSide(color: context.palette.border),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -268,15 +269,15 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                   selected: selected,
                   onSelected: (_) => setState(() => _filter = filter),
                   selectedColor: const Color(0xFF2563EB),
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.palette.surface,
                   labelStyle: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF172033),
+                    color: selected ? Colors.white : context.palette.text,
                     fontWeight: FontWeight.w600,
                   ),
                   side: BorderSide(
                     color: selected
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFFD8E1ED),
+                        ? context.palette.accent
+                        : context.palette.border,
                   ),
                   showCheckmark: false,
                 ),
@@ -297,20 +298,20 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 ? 'En retard'
                 : 'En cours';
     final statusColor = record.isAbandoned
-        ? const Color(0xFF64748B)
+        ? context.palette.secondaryText
         : record.isCompleted
-            ? const Color(0xFF16A34A)
+            ? context.palette.positive
             : record.isOverdue
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF2563EB);
+                ? context.palette.alert
+                : context.palette.accent;
 
     return Card(
-      color: Colors.white,
+      color: context.palette.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: context.palette.subtleBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -330,10 +331,10 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
               Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: const Color(0xFFFFEDD5),
+                    backgroundColor: context.palette.warningSurface,
                     child: Text(
                       record.personName.isEmpty ? '?' : record.personName[0].toUpperCase(),
-                      style: const TextStyle(color: Color(0xFF9A3412), fontWeight: FontWeight.w700),
+                      style: TextStyle(color: context.palette.warningText, fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -354,7 +355,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Montant initial', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  Text('Montant initial', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
                   Text(_money(record.initialAmount), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 ],
               ),
@@ -362,7 +363,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Montant restant', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  Text('Montant restant', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
                   Text(_money(record.remainingAmount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 ],
               ),
@@ -370,21 +371,21 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Icons.event_outlined, size: 15, color: Color(0xFF64748B)),
+                    Icon(Icons.event_outlined, size: 15, color: context.palette.secondaryText),
                     const SizedBox(width: 6),
-                    Text('Échéance : ${_date(record.dueDate!)}', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                    Text('Échéance : ${_date(record.dueDate!)}', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
                   ],
                 ),
               ],
               if (record.description != null && record.description!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(record.description!, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                Text(record.description!, style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
               ],
               const SizedBox(height: 8),
-              const Align(
+              Align(
                 alignment: Alignment.centerRight,
                 child: Text('Voir le détail  ›',
-                    style: TextStyle(color: Color(0xFF2563EB), fontSize: 12, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: context.palette.accent, fontSize: 12, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -400,13 +401,13 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.subtleBorder),
       ),
       child: Column(
         children: [
-          Icon(isDebt ? Icons.receipt_long_outlined : Icons.handshake_outlined, size: 42, color: const Color(0xFF94A3B8)),
+          Icon(isDebt ? Icons.receipt_long_outlined : Icons.handshake_outlined, size: 42, color: context.palette.mutedText),
           const SizedBox(height: 12),
           Text(
             isDebt ? 'Aucune dette enregistrée' : 'Aucun prêt accordé',
@@ -418,7 +419,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 ? 'Les sommes que tu dois rembourser apparaîtront ici.'
                 : 'Les sommes que tu as prêtées apparaîtront ici.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+            style: TextStyle(color: context.palette.secondaryText, fontSize: 12),
           ),
         ],
       ),

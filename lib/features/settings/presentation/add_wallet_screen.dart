@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class AddWalletScreen extends StatefulWidget {
   const AddWalletScreen({super.key});
@@ -97,16 +98,16 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Créer un portefeuille',
           style: TextStyle(
-            color: Color(0xFF172033),
+            color: context.palette.text,
             fontWeight: FontWeight.w700,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -116,12 +117,12 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Informations du portefeuille',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF172033),
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 22),
@@ -134,7 +135,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                 decoration: InputDecoration(
                   hintText: 'Ex : Mon compte Orange Money',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -156,7 +157,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                 initialValue: selectedType,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -186,7 +187,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                   decoration: InputDecoration(
                     hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.palette.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
@@ -207,7 +208,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                   hintText: 'Ex : 25000',
                   suffixText: 'FCFA',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

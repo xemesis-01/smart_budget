@@ -6,6 +6,7 @@ import '../../../core/database/services/wallet_service.dart';
 import '../../../core/notifications/debt_loan_notification_service.dart';
 import '../../../core/security/pin_confirmation.dart';
 import 'debt_loan_form_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 enum _DossierAction { edit, abandon, delete }
 
@@ -113,8 +114,8 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded,
-            color: Color(0xFFDC2626), size: 32),
+        icon: Icon(Icons.warning_amber_rounded,
+            color: context.palette.alert, size: 32),
         title: Text(title),
         content: SingleChildScrollView(child: Text(content)),
         actions: [
@@ -124,7 +125,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626)),
+                backgroundColor: context.palette.alert),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(confirmLabel),
           ),
@@ -263,13 +264,13 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Solde disponible : ${_money(_wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
                     ),
                   ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Tu peux aussi enregistrer le remboursement sans portefeuille.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
                 ),
                 const SizedBox(height: 14),
                 TextField(
@@ -340,10 +341,10 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                 ? 'En retard'
                 : 'En cours';
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Détail du dossier', style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
         actions: [
           PopupMenuButton<_DossierAction>(
@@ -365,10 +366,10 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                   value: _DossierAction.abandon,
                   child: Text('Abandonner le solde'),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: _DossierAction.delete,
                 child: Text('Supprimer le dossier',
-                    style: TextStyle(color: Color(0xFFDC2626))),
+                    style: TextStyle(color: context.palette.alert)),
               ),
             ],
           ),
@@ -417,7 +418,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                   ),
                   const SizedBox(height: 18),
                   Card(
-                    color: Colors.white,
+                    color: context.palette.surface,
                     elevation: 0,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -457,13 +458,13 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.surface,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: context.palette.subtleBorder),
                       ),
-                      child: const Text('Aucun remboursement enregistré.',
+                      child: Text('Aucun remboursement enregistré.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF64748B))),
+                          style: TextStyle(color: context.palette.secondaryText)),
                     )
                   else
                     ..._repayments.map(_repaymentTile),
@@ -478,7 +479,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13))),
+            Expanded(child: Text(label, style: TextStyle(color: context.palette.secondaryText, fontSize: 13))),
             const SizedBox(width: 12),
             Flexible(child: Text(value, textAlign: TextAlign.end,
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
@@ -495,13 +496,13 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
             ? 'Portefeuille associé'
             : linkedWallets.first.name;
     return Card(
-      color: Colors.white,
+      color: context.palette.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: cancelled ? const Color(0xFFF1F5F9) : const Color(0xFFDCFCE7),
-          child: Icon(cancelled ? Icons.undo : Icons.check, color: cancelled ? const Color(0xFF64748B) : const Color(0xFF16A34A)),
+          backgroundColor: cancelled ? context.palette.neutralSurface : context.palette.positiveSurface,
+          child: Icon(cancelled ? Icons.undo : Icons.check, color: cancelled ? context.palette.secondaryText : context.palette.positive),
         ),
         title: Text(_money(repayment.amount),
             style: TextStyle(fontWeight: FontWeight.w700,
@@ -511,13 +512,13 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
             '${cancelled ? '\nAnnulé le ${repayment.cancelledAt == null ? '' : _date(repayment.cancelledAt!)}' : ''}'),
         isThreeLine: repayment.description != null || cancelled,
         trailing: cancelled
-            ? const Text('Annulé', style: TextStyle(color: Color(0xFF64748B), fontSize: 12))
+            ? Text('Annulé', style: TextStyle(color: context.palette.secondaryText, fontSize: 12))
             : _dossier.closedAt != null
-                ? const Icon(Icons.check_circle, color: Color(0xFF16A34A))
+                ? Icon(Icons.check_circle, color: context.palette.positive)
                 : IconButton(
                     tooltip: 'Annuler ce remboursement',
                     onPressed: _busy ? null : () => _cancelRepayment(repayment),
-                    icon: const Icon(Icons.undo_rounded, color: Color(0xFF64748B)),
+                    icon: Icon(Icons.undo_rounded, color: context.palette.secondaryText),
                   ),
       ),
     );

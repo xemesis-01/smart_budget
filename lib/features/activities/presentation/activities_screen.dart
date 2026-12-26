@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/transaction_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class ActivitiesScreen extends StatefulWidget {
   const ActivitiesScreen({super.key});
@@ -154,7 +155,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -237,8 +238,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                         title: 'Entrées',
                         amount: '${_formatAmount(incomeTotal)} FCFA',
                         icon: Icons.trending_up,
-                        color: const Color(0xFF16A34A),
-                        background: const Color(0xFFECFDF5),
+                        color: context.palette.positive,
+                        background: context.palette.positiveSurface,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -247,8 +248,8 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                         title: 'Dépenses',
                         amount: '${_formatAmount(expenseTotal)} FCFA',
                         icon: Icons.trending_down,
-                        color: const Color(0xFFDC2626),
-                        background: const Color(0xFFFEF2F2),
+                        color: context.palette.alert,
+                        background: context.palette.alertSurface,
                       ),
                     ),
                   ],
@@ -267,17 +268,17 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           onSelected: (_) =>
                               setState(() => selectedFilter = filter),
                           selectedColor: const Color(0xFF2563EB),
-                          backgroundColor: Colors.white,
+                          backgroundColor: context.palette.surface,
                           labelStyle: TextStyle(
                             color: selected
                                 ? Colors.white
-                                : const Color(0xFF172033),
+                                : context.palette.text,
                             fontWeight: FontWeight.w600,
                           ),
                           side: BorderSide(
                             color: selected
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFFD8E1ED),
+                                ? context.palette.accent
+                                : context.palette.border,
                           ),
                           showCheckmark: false,
                         ),
@@ -313,18 +314,18 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                               setState(() => selectedPeriod = period);
                             }
                           },
-                          selectedColor: const Color(0xFFDBEAFE),
-                          backgroundColor: Colors.white,
+                          selectedColor: context.palette.infoSurface,
+                          backgroundColor: context.palette.surface,
                           labelStyle: TextStyle(
                             color: selected
-                                ? const Color(0xFF1E3A8A)
-                                : const Color(0xFF64748B),
+                                ? context.palette.infoText
+                                : context.palette.secondaryText,
                             fontWeight: FontWeight.w500,
                           ),
                           side: BorderSide(
                             color: selected
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFFD8E1ED),
+                                ? context.palette.accent
+                                : context.palette.border,
                           ),
                           showCheckmark: false,
                         ),
@@ -333,12 +334,12 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
+                Text(
                   'Historique des transactions',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF172033),
+                    color: context.palette.text,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -350,16 +351,16 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       horizontal: 20,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFD8E1ED)),
+                      border: Border.all(color: context.palette.border),
                     ),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 42,
-                          color: Color(0xFF94A3B8),
+                          color: context.palette.mutedText,
                         ),
                         SizedBox(height: 12),
                         Text(
@@ -367,7 +368,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF172033),
+                            color: context.palette.text,
                           ),
                         ),
                         SizedBox(height: 6),
@@ -376,7 +377,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF64748B),
+                            color: context.palette.secondaryText,
                           ),
                         ),
                       ],
@@ -499,11 +500,11 @@ class ActivityTransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isIncome
-        ? const Color(0xFF16A34A)
-        : const Color(0xFFDC2626);
+        ? context.palette.positive
+        : context.palette.alert;
 
     return Material(
-      color: Colors.white,
+      color: context.palette.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -512,7 +513,7 @@ class ActivityTransactionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
           ),
           child: Row(
             children: [
@@ -532,26 +533,26 @@ class ActivityTransactionTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       category,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: context.palette.secondaryText,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       date,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF94A3B8),
+                        color: context.palette.mutedText,
                       ),
                     ),
                   ],
@@ -595,8 +596,8 @@ class ActivityDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isIncome
-        ? const Color(0xFF16A34A)
-        : const Color(0xFFDC2626);
+        ? context.palette.positive
+        : context.palette.alert;
 
     return SafeArea(
       child: Padding(
@@ -610,7 +611,7 @@ class ActivityDetailsSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD8E1ED),
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -619,12 +620,12 @@ class ActivityDetailsSheet extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Détails de la transaction',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF172033),
+                    color: context.palette.text,
                   ),
                 ),
                 IconButton(
@@ -704,15 +705,15 @@ class _DetailRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFF64748B),
+            style: TextStyle(
+              color: context.palette.secondaryText,
               fontSize: 14,
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
-              color: Color(0xFF172033),
+            style: TextStyle(
+              color: context.palette.text,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),

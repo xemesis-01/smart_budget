@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/data_export_service.dart';
 import '../../../core/database/services/pdf_export_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
@@ -76,16 +77,16 @@ class _ExportScreenState extends State<ExportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Exportation des données',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -93,11 +94,11 @@ class _ExportScreenState extends State<ExportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Exportez vos informations financières',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             const SizedBox(height: 24),
@@ -105,16 +106,16 @@ class _ExportScreenState extends State<ExportScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: context.palette.infoBorder),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.file_download_outlined,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     size: 30,
                   ),
                   SizedBox(height: 14),
@@ -123,7 +124,7 @@ class _ExportScreenState extends State<ExportScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -133,19 +134,19 @@ class _ExportScreenState extends State<ExportScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: Color(0xFF475569),
+                      color: context.palette.bodyText,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Format d’exportation',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF172033),
+                color: context.palette.text,
               ),
             ),
             const SizedBox(height: 12),
@@ -181,16 +182,16 @@ class _ExportScreenState extends State<ExportScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFD8E1ED)),
+                border: Border.all(color: context.palette.border),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                     size: 22,
                   ),
                   SizedBox(width: 12),
@@ -203,7 +204,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: Color(0xFF64748B),
+                        color: context.palette.secondaryText,
                       ),
                     ),
                   ),
@@ -242,9 +243,9 @@ class _ExportFormatCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFD8E1ED)),
+          border: Border.all(color: context.palette.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.025),
@@ -259,12 +260,12 @@ class _ExportFormatCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
-                color: const Color(0xFF2563EB),
+                color: context.palette.accent,
                 size: 24,
               ),
             ),
@@ -275,18 +276,18 @@ class _ExportFormatCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ),
                 ],
@@ -305,15 +306,15 @@ class _ExportFormatCard extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: context.palette.infoSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   format,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF2563EB),
+                    color: context.palette.accent,
                   ),
                 ),
               ),

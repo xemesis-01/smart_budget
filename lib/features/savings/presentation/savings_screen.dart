@@ -5,6 +5,7 @@ import '../../../core/database/services/savings_service.dart';
 import '../../../core/database/services/wallet_service.dart';
 import '../../../core/security/pin_service.dart';
 import '../../settings/presentation/lock_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 enum _GoalEditAction { cancel, save, delete }
 
@@ -195,9 +196,9 @@ class _SavingsScreenState extends State<SavingsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.warning_amber_rounded,
-            color: Color(0xFFDC2626),
+            color: context.palette.alert,
             size: 32,
           ),
           title: const Text('Supprimer cet objectif ?'),
@@ -226,15 +227,15 @@ class _SavingsScreenState extends State<SavingsScreen> {
                       setDialogState(() => selectedWalletId = value),
                 )
               else
-                const Text(
+                Text(
                   'Aucun portefeuille disponible. L’objectif sera supprimé sans versement.',
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                  style: TextStyle(color: context.palette.secondaryText, fontSize: 13),
                 ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'L’historique propre à cet objectif sera supprimé. '
                 'Les opérations déjà enregistrées dans les portefeuilles seront conservées.',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                style: TextStyle(color: context.palette.secondaryText, fontSize: 12),
               ),
             ],
           ),
@@ -245,7 +246,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: context.palette.alert,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Continuer'),
@@ -391,7 +392,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Solde disponible : ${_money(wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
                     ),
                   ),
               ],
@@ -460,10 +461,10 @@ class _SavingsScreenState extends State<SavingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Épargne', style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
         actions: [
           IconButton(
@@ -548,12 +549,12 @@ class _SavingsScreenState extends State<SavingsScreen> {
   Widget _goalCard(SavingsGoalBalance goal) {
     final progress = (goal.savedAmount / goal.targetAmount).clamp(0.0, 1.0);
     return Card(
-      color: Colors.white,
+      color: context.palette.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: context.palette.subtleBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -562,7 +563,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.savings_outlined, color: Color(0xFF2563EB)),
+                Icon(Icons.savings_outlined, color: context.palette.accent),
                 const SizedBox(width: 10),
                 Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                 IconButton(tooltip: 'Modifier l’objectif', onPressed: () => _editGoal(goal),
@@ -576,7 +577,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(_money(goal.savedAmount), style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(_money(goal.targetAmount), style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                Text(_money(goal.targetAmount), style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 8),
@@ -585,12 +586,12 @@ class _SavingsScreenState extends State<SavingsScreen> {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
-                backgroundColor: const Color(0xFFE2E8F0),
-                color: const Color(0xFF16A34A),
+                backgroundColor: context.palette.subtleBorder,
+                color: context.palette.positive,
               ),
             ),
             const SizedBox(height: 4),
-            Text('${(progress * 100).round()} % atteint', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+            Text('${(progress * 100).round()} % atteint', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
             const SizedBox(height: 12),
             if (goal.isCompleted) ...[
               SizedBox(width: double.infinity, child: FilledButton.icon(
@@ -630,10 +631,10 @@ class _SavingsScreenState extends State<SavingsScreen> {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: CircleAvatar(
-        backgroundColor: isDeposit ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+        backgroundColor: isDeposit ? context.palette.positiveSurface : context.palette.alertSurface,
         child: Icon(
           isDeposit ? Icons.south_west : Icons.north_east,
-          color: isDeposit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+          color: isDeposit ? context.palette.positive : context.palette.alert,
         ),
       ),
       title: Text(operation.goalName, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -644,7 +645,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
         '${isDeposit ? '+' : '-'}${_money(operation.amount)}',
         style: TextStyle(
           fontWeight: FontWeight.w700,
-          color: isDeposit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+          color: isDeposit ? context.palette.positive : context.palette.alert,
         ),
       ),
     );
@@ -654,15 +655,15 @@ class _SavingsScreenState extends State<SavingsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.subtleBorder),
       ),
       child: Column(
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF64748B))),
+          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.palette.secondaryText)),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/transaction_service.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class IncomeFormScreen extends StatefulWidget {
   const IncomeFormScreen({super.key});
@@ -137,19 +138,19 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: AppColors.positive.withValues(alpha: 0.08),
+                        color: context.palette.positive.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.trending_up_rounded,
-                              color: AppColors.positive, size: 28),
+                              color: context.palette.positive, size: 28),
                           SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Enregistre une entrée d’argent dans l’un de tes portefeuilles.',
                               style: TextStyle(
-                                color: AppColors.text,
+                                color: context.palette.text,
                                 fontSize: 14,
                               ),
                             ),
@@ -158,11 +159,11 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Montant reçu (FCFA)',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -185,11 +186,11 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Portefeuille de réception',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -213,11 +214,11 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Date du revenu',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -231,11 +232,11 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Description (facultative)',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 8),

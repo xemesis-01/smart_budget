@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,9 +9,11 @@ import '../../../core/database/services/category_limit_service.dart';
 import '../../../core/database/services/expense_category_service.dart';
 import '../../../core/database/services/transaction_service.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../core/notifications/budget_alert_service.dart';
 import '../../../core/utils/money_format.dart';
 import 'category_limit_notice.dart';
 import 'category_name_dialog.dart';
+import '../../../app/theme/app_palette.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   const ExpenseFormScreen({super.key});
@@ -122,6 +126,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         date: _selectedDate,
       );
 
+      unawaited(BudgetAlertService(appDatabase).notifyAfterExpense(
+        amount: amount,
+        category: category,
+        date: _selectedDate,
+      ));
       final exceeded = await _exceededLimit(category);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -221,14 +230,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: AppColors.alert.withValues(alpha: 0.08),
+                            color: context.palette.alert.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.trending_down_rounded,
-                                color: AppColors.alert,
+                                color: context.palette.alert,
                                 size: 28,
                               ),
                               SizedBox(width: 12),
@@ -236,7 +245,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                 child: Text(
                                   'Enregistre une sortie d’argent depuis l’un de tes portefeuilles.',
                                   style: TextStyle(
-                                    color: AppColors.text,
+                                    color: context.palette.text,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -245,11 +254,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
+                        Text(
                           'Montant dépensé (FCFA)',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -272,11 +281,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           },
                         ),
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Catégorie',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -300,10 +309,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                     ),
                                   ),
                                   if (frequent)
-                                    const Icon(
+                                    Icon(
                                       Icons.star_rounded,
                                       size: 16,
-                                      color: AppColors.primary,
+                                      color: context.palette.accent,
                                     ),
                                 ],
                               ),
@@ -331,11 +340,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Portefeuille utilisé',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -359,11 +368,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           },
                         ),
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Date de la dépense',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -377,11 +386,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Description (facultative)',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: context.palette.text,
                           ),
                         ),
                         const SizedBox(height: 8),

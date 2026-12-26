@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/monthly_budget_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class MonthlyBudgetScreen extends StatefulWidget {
   const MonthlyBudgetScreen({super.key});
@@ -69,10 +70,10 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
       'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
     ];
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Budget mensuel'),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: _loading
@@ -86,16 +87,16 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
                   children: [
                     Text(
                       'Budget de ${months[month.month - 1]} ${month.year}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Définissez le montant maximum que vous souhaitez dépenser pendant le mois. Toutes vos dépenses seront comptabilisées, quel que soit le portefeuille utilisé.',
-                      style: TextStyle(color: Color(0xFF64748B), height: 1.5),
+                      style: TextStyle(color: context.palette.secondaryText, height: 1.5),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
@@ -133,7 +134,7 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
                       _renewalMode == BudgetRenewalMode.carryOver
                           ? 'Le montant sera automatiquement reconduit au début du mois suivant. Vous pourrez le modifier à tout moment.'
                           : 'Le budget repartira à 0 au début du mois suivant. Vous pourrez le modifier à tout moment.',
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
                     ),
                   ],
                 ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/monthly_budget_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class BudgetRenewalScreen extends StatefulWidget {
   const BudgetRenewalScreen({super.key});
@@ -52,16 +53,16 @@ class _BudgetRenewalScreenState extends State<BudgetRenewalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Renouvellement du budget',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: _mode == null
@@ -69,11 +70,11 @@ class _BudgetRenewalScreenState extends State<BudgetRenewalScreen> {
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
+                Text(
                   'Choisissez ce qui se passe au début de chaque mois. '
                   'Le budget du mois en cours n’est pas modifié.',
                   style: TextStyle(
-                      fontSize: 13, height: 1.5, color: Color(0xFF64748B)),
+                      fontSize: 13, height: 1.5, color: context.palette.secondaryText),
                 ),
                 const SizedBox(height: 20),
                 _option(
@@ -103,11 +104,11 @@ class _BudgetRenewalScreenState extends State<BudgetRenewalScreen> {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color:
-                  selected ? const Color(0xFF2563EB) : const Color(0xFFD8E1ED),
+                  selected ? context.palette.accent : context.palette.border,
             ),
           ),
           child: Row(
@@ -117,7 +118,7 @@ class _BudgetRenewalScreenState extends State<BudgetRenewalScreen> {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 color:
-                    selected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                    selected ? context.palette.accent : context.palette.mutedText,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -126,17 +127,17 @@ class _BudgetRenewalScreenState extends State<BudgetRenewalScreen> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.palette.secondaryText),
                     ),
                   ],
                 ),

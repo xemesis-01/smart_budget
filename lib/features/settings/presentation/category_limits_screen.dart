@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/category_limit_service.dart';
 import '../../../core/utils/money_format.dart';
+import '../../../app/theme/app_palette.dart';
 
 class CategoryLimitsScreen extends StatefulWidget {
   const CategoryLimitsScreen({super.key});
@@ -38,16 +39,16 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Limites par catégorie',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: StreamBuilder<List<CategoryLimitStatus>>(
@@ -64,11 +65,11 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text(
+              Text(
                 'Le plafond s’applique à chaque mois. En cas de dépassement, '
                 'vous êtes averti mais la dépense reste possible.',
                 style: TextStyle(
-                    fontSize: 13, height: 1.5, color: Color(0xFF64748B)),
+                    fontSize: 13, height: 1.5, color: context.palette.secondaryText),
               ),
               const SizedBox(height: 20),
               ...snapshot.data!.map(_limitCard),
@@ -82,7 +83,7 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
   Widget _limitCard(CategoryLimitStatus status) {
     final hasLimit = status.limit != null;
     final exceeded = status.exceeded > 0;
-    final color = exceeded ? const Color(0xFFDC2626) : const Color(0xFF2563EB);
+    final color = exceeded ? context.palette.alert : context.palette.accent;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
@@ -91,9 +92,9 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFD8E1ED)),
+            border: Border.all(color: context.palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,24 +104,24 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
                   Expanded(
                     child: Text(
                       status.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                   ),
                   if (!hasLimit)
-                    const Text(
+                    Text(
                       'Définir',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF2563EB),
+                        color: context.palette.accent,
                       ),
                     ),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: Color(0xFF94A3B8)),
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.palette.mutedText),
                 ],
               ),
               const SizedBox(height: 5),
@@ -128,7 +129,7 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
                 hasLimit
                     ? '${formatFcfa(status.spent)} sur ${formatFcfa(status.limit!)}'
                     : '${formatFcfa(status.spent)} dépensés ce mois',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
               ),
               if (hasLimit) ...[
                 const SizedBox(height: 10),
@@ -137,7 +138,7 @@ class _CategoryLimitsScreenState extends State<CategoryLimitsScreen> {
                   child: LinearProgressIndicator(
                     value: status.progress,
                     minHeight: 8,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: context.palette.subtleBorder,
                     color: color,
                   ),
                 ),
