@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'pin_service.dart';
+import '../database/app_database.dart';
+import '../database/services/backup_service.dart';
 import '../../features/settings/presentation/lock_screen.dart';
 import '../../features/settings/presentation/change_pin_screen.dart';
 
@@ -40,6 +42,19 @@ class _AppLockGateState extends State<AppLockGate>
     WidgetsBinding.instance.addObserver(this);
 
     pinExists = pinService.hasPin();
+  }
+
+
+  void _checkWeeklyBackup() {
+    unawaited(() async {
+      try {
+        await BackupService.createWeeklyBackupIfDue(
+          database: appDatabase,
+        );
+      } catch (_) {
+        // A backup failure must never prevent access to the app.
+      }
+    }());
   }
 
   void _startInactivityTimer() {
@@ -133,6 +148,7 @@ class _AppLockGateState extends State<AppLockGate>
                   isUnlocked = true;
                 });
                 _startInactivityTimer();
+                _checkWeeklyBackup();
               },
             ),
           );
@@ -146,6 +162,7 @@ class _AppLockGateState extends State<AppLockGate>
               });
 
               _startInactivityTimer();
+              _checkWeeklyBackup();
             },
           );
         }
