@@ -208,7 +208,7 @@ class BackupService {
       if (await walFile.exists()) await walFile.delete();
       if (await shmFile.exists()) await shmFile.delete();
 
-      await databaseFile.rename(rollbackFile.path);
+      await databaseFile.delete();
       originalDatabaseMoved = true;
 
       await backup.file.rename(databaseFile.path);
