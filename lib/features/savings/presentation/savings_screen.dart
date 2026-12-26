@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/savings_service.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../core/security/pin_service.dart';
+import '../../settings/presentation/lock_screen.dart';
+
+enum _GoalEditAction { cancel, save, delete }
 
 class SavingsScreen extends StatefulWidget {
   const SavingsScreen({super.key});
@@ -115,36 +119,134 @@ class _SavingsScreenState extends State<SavingsScreen> {
   Future<void> _editGoal(SavingsGoalBalance goal) async {
     final name = TextEditingController(text: goal.name);
     final target = TextEditingController(text: goal.targetAmount.toString());
-    final result = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: const Text('Modifier l’objectif'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: name, textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Nom de l’objectif')),
-        const SizedBox(height: 12),
-        TextField(controller: target, keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Montant cible', suffixText: 'FCFA')),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
-        FilledButton(onPressed: () {
-          final amount = int.tryParse(target.text.trim());
-          if (name.text.trim().isEmpty || amount == null || amount <= 0) return;
-          Navigator.pop(dialogContext, true);
-        }, child: const Text('Enregistrer')),
-      ],
-    ));
-    if (result == true) {
+    final result = await showDialog<_GoalEditAction>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Modifier l’objectif'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Nom de l’objectif'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: target,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Montant cible',
+                suffixText: 'FCFA',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, _GoalEditAction.cancel),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, _GoalEditAction.delete),
+            child: const Text('Supprimer'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final amount = int.tryParse(target.text.trim());
+              if (name.text.trim().isEmpty || amount == null || amount <= 0) return;
+              Navigator.pop(dialogContext, _GoalEditAction.save);
+            },
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == _GoalEditAction.delete) {
+      name.dispose();
+      target.dispose();
+      await _deleteGoal(goal);
+      return;
+    }
+
+    if (result == _GoalEditAction.save) {
       try {
-        await savingsService.updateGoal(goalId: goal.id, name: name.text,
-          targetAmount: int.parse(target.text.trim()), deadline: goal.deadline);
+        await savingsService.updateGoal(
+          goalId: goal.id,
+          name: name.text,
+          targetAmount: int.parse(target.text.trim()),
+          deadline: goal.deadline,
+        );
         await _load();
         _message('Objectif modifié.');
       } catch (error) {
         _message(error is StateError ? error.message : 'Modification impossible.');
       }
     }
+
     name.dispose();
     target.dispose();
+  }
+
+  Future<void> _deleteGoal(SavingsGoalBalance goal) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Color(0xFFDC2626),
+          size: 32,
+        ),
+        title: const Text('Supprimer cet objectif ?'),
+        content: Text(
+          'L’objectif « ${goal.name} » et son historique d’épargne seront supprimés. '
+          'Les mouvements déjà enregistrés dans les portefeuilles seront conservés. '
+          'Cette action est définitive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Continuer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final pinService = PinService();
+    final hasPin = await pinService.hasPin();
+    if (!mounted) return;
+    if (!hasPin) {
+      _message('Aucun code PIN n’est configuré. Configurez un PIN avant de supprimer un objectif.');
+      return;
+    }
+
+    final pinValidated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (pinContext) => LockScreen(
+          onUnlocked: () => Navigator.of(pinContext).pop(true),
+        ),
+      ),
+    );
+    if (pinValidated != true || !mounted) return;
+
+    try {
+      await savingsService.deleteGoal(goal.id);
+      await _load();
+      _message('Objectif supprimé.');
+    } catch (error) {
+      _message(
+        error is StateError ? error.message : 'Impossible de supprimer cet objectif.',
+      );
+    }
   }
 
   Future<void> _closeGoal(SavingsGoalBalance goal) async {
