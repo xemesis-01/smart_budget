@@ -263,15 +263,44 @@ class SavingsService {
     if (updated == 0) throw StateError('Cet objectif n’est plus actif.');
   }
 
-  /// Deletes a goal and its savings-operation history.
-  /// Wallet ledger transactions are intentionally kept as financial records.
-  Future<void> deleteGoal(int goalId) async {
-    final deleted = await (database.delete(database.savingsGoals)
-          ..where((goal) => goal.id.equals(goalId) & goal.closedAt.isNull()))
-        .go();
-    if (deleted == 0) {
-      throw StateError('Cet objectif n’est plus actif.');
-    }
+  /// Deletes an active goal and its savings-operation history.
+  /// If [walletId] is provided, its remaining saved balance is transferred
+  /// into that wallet before the goal is deleted.
+  Future<void> deleteGoal(int goalId, {int? walletId}) async {
+    await database.transaction(() async {
+      final rows = await database.customSelect('''
+        SELECT COALESCE(SUM(
+          CASE WHEN type = 'deposit' THEN amount
+               WHEN type = 'withdrawal' THEN -amount
+               ELSE 0 END
+        ), 0) AS saved_amount
+        FROM savings_transactions
+        WHERE goal_id = ?
+      ''', variables: [Variable.withInt(goalId)]).get();
+
+      final goal = await (database.select(database.savingsGoals)
+            ..where((item) => item.id.equals(goalId) & item.closedAt.isNull()))
+          .getSingleOrNull();
+      if (goal == null) {
+        throw StateError('Cet objectif n’est plus actif.');
+      }
+
+      final savedAmount = rows.first.read<int>('saved_amount');
+      if (walletId != null && savedAmount > 0) {
+        await database.into(database.transactions).insert(
+          TransactionsCompanion.insert(
+            walletId: walletId,
+            amount: savedAmount,
+            type: 'savings_transfer_in',
+            description: Value('Récupération après suppression de l’objectif : ${goal.name}'),
+          ),
+        );
+      }
+
+      await (database.delete(database.savingsGoals)
+            ..where((item) => item.id.equals(goalId) & item.closedAt.isNull()))
+          .go();
+    });
   }
 
   /// Closes a completed goal, records its final withdrawal and optionally
