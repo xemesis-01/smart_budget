@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -12,21 +12,6 @@ class PreparedBackup {
   const PreparedBackup({required this.file});
 
   final File file;
-}
-
-class _BackupValidationDatabase extends AppDatabase {
-  _BackupValidationDatabase(File file)
-      : super.forTesting(NativeDatabase(file));
-
-  @override
-  MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (Migrator m) async {},
-        onUpgrade: (Migrator m, int from, int to) async {
-          throw FormatException(
-            'Version de sauvegarde non prise en charge : $from.',
-          );
-        },
-      );
 }
 
 class BackupService {
@@ -215,7 +200,7 @@ class BackupService {
         throw const FormatException('Le fichier sélectionné est vide.');
       }
 
-      await _validateDatabase(stagedFile);
+      await validateAndUpgradeDatabase(stagedFile);
       return PreparedBackup(file: stagedFile);
     } catch (_) {
       if (await stagedFile.exists()) {
@@ -231,11 +216,41 @@ class BackupService {
     }
   }
 
-  static Future<void> _validateDatabase(File file) async {
+  /// Reads the schema version from the SQLite header, without opening the file
+  /// through Drift, which would create or migrate tables.
+  static Future<int> _readSchemaVersion(File file) async {
+    final reader = await file.open();
+    try {
+      final header = await reader.read(100);
+      const signature = 'SQLite format 3';
+      if (header.length < 100 ||
+          String.fromCharCodes(header.take(signature.length)) != signature) {
+        throw const FormatException(
+          'Le fichier sélectionné n’est pas une base SQLite.',
+        );
+      }
+      return ByteData.sublistView(header).getUint32(60);
+    } finally {
+      await reader.close();
+    }
+  }
+
+  /// Validates the staged copy, never the file chosen by the user. Opening it
+  /// migrates older backups and removes movements of deleted savings goals.
+  @visibleForTesting
+  static Future<void> validateAndUpgradeDatabase(File file) async {
+    final backupVersion = await _readSchemaVersion(file);
     AppDatabase? validationDatabase;
 
     try {
-      validationDatabase = _BackupValidationDatabase(file);
+      validationDatabase = AppDatabase.forTesting(NativeDatabase(file));
+
+      if (backupVersion < 1 ||
+          backupVersion > validationDatabase.schemaVersion) {
+        throw FormatException(
+          'Version de sauvegarde non prise en charge : $backupVersion.',
+        );
+      }
 
       final integrityRow = await validationDatabase
           .customSelect('PRAGMA integrity_check')
@@ -245,17 +260,6 @@ class BackupService {
       if (integrity != 'ok') {
         throw const FormatException(
           'La sauvegarde SQLite est endommagée.',
-        );
-      }
-
-      final versionRow = await validationDatabase
-          .customSelect('PRAGMA user_version')
-          .getSingle();
-      final version = versionRow.read<int>('user_version');
-
-      if (version != validationDatabase.schemaVersion) {
-        throw FormatException(
-          'Version de sauvegarde non prise en charge : $version.',
         );
       }
 

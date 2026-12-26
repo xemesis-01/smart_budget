@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import 'wallet_service.dart';
+
 class SavingsGoalBalance {
   final int id;
   final String name;
@@ -428,16 +430,6 @@ class SavingsService {
     });
   }
 
-  Future<int> _walletBalance(int walletId) async {
-    final row = await database.customSelect('''
-      SELECT COALESCE(SUM(
-        CASE WHEN type IN ('initial_balance', 'income', 'savings_transfer_in')
-               THEN amount
-             WHEN type IN ('expense', 'savings_transfer_out') THEN -amount
-             ELSE 0 END
-      ), 0) AS balance
-      FROM transactions WHERE wallet_id = ?
-    ''', variables: [Variable.withInt(walletId)]).getSingle();
-    return row.read<int>('balance');
-  }
+  Future<int> _walletBalance(int walletId) =>
+      WalletService(database).getBalance(walletId);
 }

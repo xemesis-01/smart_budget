@@ -298,7 +298,7 @@ La sauvegarde doit respecter les choix produit suivants :
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
 - La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis attend (`await`) la fin du sélecteur de fichiers avant de supprimer le fichier temporaire, y compris après une annulation.
 - La sauvegarde manuelle a été testée avec succès sur le Samsung Galaxy S23.
-- La restauration copie d'abord le fichier sélectionné dans le stockage privé de l'application, puis vérifie l'intégrité SQLite, la version du schéma, la présence des tables attendues et les clés étrangères avant toute modification des données courantes.
+- La restauration copie d'abord le fichier sélectionné dans le stockage privé de l'application, puis vérifie l'intégrité SQLite, la version du schéma, la présence des tables attendues et les clés étrangères avant toute modification des données courantes. Une sauvegarde d'un schéma antérieur est migrée sur cette copie ; une version plus récente que l'application est refusée.
 - Après confirmation, la connexion Drift est fermée et le fichier actuel est conservé temporairement sous un nom de retour arrière. Le fichier validé le remplace ; en cas d'échec, le fichier précédent est remis en place.
 - Après une restauration réussie, l'application demande sa fermeture afin que la base restaurée soit rouverte proprement au prochain lancement. Le PIN reste dans le stockage sécurisé et n'est pas remplacé.
 - La restauration a été testée avec succès sur le Samsung Galaxy S23 : les données restaurées ont été vérifiées et l'utilisateur a confirmé que tout fonctionnait correctement.
@@ -554,7 +554,7 @@ Tables présentes dans la base actuelle :
 | `debt_loan_repayments` | Historique des remboursements et paiements reçus ; les lignes annulées sont conservées avec leur statut pour garder une trace d'audit. |
 | `monthly_budgets` | Budgets mensuels, stockés dans une table créée par SQL. |
 
-Les clés étrangères et suppressions en cascade doivent être respectées lors des opérations de maintenance et de restauration. La table `monthly_budgets` est créée par SQL dans la stratégie de migration, même si elle n'est pas déclarée comme une table Drift dans l'annotation `@DriftDatabase`.
+Les clés étrangères sont activées à chaque ouverture de la base, et les mouvements d'épargne orphelins laissés par d'anciennes suppressions d'objectifs sont alors nettoyés. Les clés étrangères et suppressions en cascade doivent être respectées lors des opérations de maintenance et de restauration. La table `monthly_budgets` est créée par SQL dans la stratégie de migration, même si elle n'est pas déclarée comme une table Drift dans l'annotation `@DriftDatabase`.
 
 ---
 

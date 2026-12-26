@@ -93,14 +93,10 @@ class ExpenseCategoryService {
       throw StateError('Les catégories par défaut ne peuvent pas être supprimées.');
     }
 
-    await database.transaction(() async {
-      // Keep old transactions readable and do not lose their financial data.
-      await (database.update(database.transactions)
-            ..where((item) => item.category.equals(category.name)))
-          .write(const TransactionsCompanion(category: Value(null)));
-      await (database.delete(database.expenseCategories)
-            ..where((item) => item.id.equals(categoryId)))
-          .go();
-    });
+    // Transactions keep their own copy of the category name, so the history
+    // stays readable after the category is removed.
+    await (database.delete(database.expenseCategories)
+          ..where((item) => item.id.equals(categoryId)))
+        .go();
   }
 }

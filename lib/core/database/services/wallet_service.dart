@@ -2,6 +2,20 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 
+/// Signed effect of a transaction on its wallet, for the table alias `t`.
+/// Every balance must use this expression so all screens and checks agree.
+const String _signedAmountSql = '''
+  CASE
+    WHEN t.type IN ('initial_balance', 'income', 'savings_transfer_in',
+      'loan_repayment_in', 'debt_repayment_reversal_in')
+      THEN t.amount
+    WHEN t.type IN ('expense', 'savings_transfer_out',
+      'debt_repayment_out', 'loan_repayment_reversal_out')
+      THEN -t.amount
+    ELSE 0
+  END
+''';
+
 class WalletBalance {
   final int id;
   final String name;
@@ -114,6 +128,19 @@ class WalletService {
     });
   }
 
+  Future<int> getBalance(int walletId) async {
+    final row = await database.customSelect(
+      '''
+      SELECT COALESCE(SUM($_signedAmountSql), 0) AS balance
+      FROM transactions t
+      WHERE t.wallet_id = ?
+      ''',
+      variables: [Variable.withInt(walletId)],
+      readsFrom: {database.transactions},
+    ).getSingle();
+    return row.read<int>('balance');
+  }
+
   Stream<List<WalletBalance>> watchWalletsWithBalances() {
     return database.customSelect(
       '''
@@ -122,20 +149,7 @@ class WalletService {
         w.name,
         w.type,
         w.created_at,
-        COALESCE(
-          SUM(
-            CASE
-              WHEN t.type IN ('initial_balance', 'income', 'savings_transfer_in',
-                'loan_repayment_in', 'debt_repayment_reversal_in')
-                THEN t.amount
-              WHEN t.type IN ('expense', 'savings_transfer_out',
-                'debt_repayment_out', 'loan_repayment_reversal_out')
-                THEN -t.amount
-              ELSE 0
-            END
-          ),
-          0
-        ) AS balance
+        COALESCE(SUM($_signedAmountSql), 0) AS balance
       FROM wallets w
       LEFT JOIN transactions t ON t.wallet_id = w.id
       GROUP BY w.id, w.name, w.type, w.created_at

@@ -90,9 +90,21 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(expenseCategories);
             await _seedDefaultExpenseCategories();
           }
-          if (from < 6) {
+          // Before v2 the table did not exist: createTable above already
+          // includes this column.
+          if (from >= 2 && from < 6) {
             await m.addColumn(savingsGoals, savingsGoals.closedAt);
           }
+        },
+        beforeOpen: (details) async {
+          // Foreign keys used to be disabled, so deleting a goal left its
+          // movements behind. They distort totals and invalidate backups.
+          await customStatement(
+            'DELETE FROM savings_transactions '
+            'WHERE goal_id NOT IN (SELECT id FROM savings_goals)',
+          );
+          // SQLite disables foreign keys by default on every connection.
+          await customStatement('PRAGMA foreign_keys = ON');
         },
       );
 }
