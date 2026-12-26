@@ -8,6 +8,7 @@ import '../../settings/presentation/lock_screen.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../app/theme/app_palette.dart';
 import 'savings_goal_dialog.dart';
+import 'savings_operation_dialog.dart';
 
 class SavingsScreen extends StatefulWidget {
   const SavingsScreen({super.key});
@@ -239,132 +240,29 @@ class _SavingsScreenState extends State<SavingsScreen> {
   }
 
   Future<void> _operation(SavingsGoalBalance goal, String type) async {
-    final amountController = TextEditingController();
-    final descriptionController = TextEditingController();
-    bool linkWallet = false;
-    int? selectedWalletId;
-
-    final result = await showDialog<bool>(
+    final isDeposit = type == 'deposit';
+    final input = await showDialog<SavingsOperationInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(type == 'deposit' ? 'Ajouter à l’épargne' : 'Retirer de l’épargne'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Montant',
-                    suffixText: 'FCFA',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Note (facultatif)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: linkWallet,
-                  onChanged: wallets.isEmpty
-                      ? null
-                      : (value) => setDialogState(() {
-                            linkWallet = value ?? false;
-                            if (!linkWallet) selectedWalletId = null;
-                          }),
-                  title: Text(
-                    type == 'deposit'
-                        ? 'Retirer le montant d’un portefeuille'
-                        : 'Ajouter le montant à un portefeuille',
-                  ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-                if (linkWallet) ...[
-                  const SizedBox(height: 4),
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedWalletId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Portefeuille'),
-                    items: wallets.map((wallet) => DropdownMenuItem(
-                      value: wallet.id,
-                      child: Text('${wallet.name} — ${_money(wallet.balance)}'),
-                    )).toList(),
-                    onChanged: (value) => setDialogState(() {
-                      selectedWalletId = value;
-                    }),
-                  ),
-                ],
-                if (type == 'deposit' && linkWallet && selectedWalletId != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'Solde disponible : ${_money(wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
-                      style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final amount = int.tryParse(amountController.text.trim());
-                if (amount == null || amount <= 0 ||
-                    (linkWallet && selectedWalletId == null)) {
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text(type == 'deposit' ? 'Confirmer l’ajout' : 'Confirmer le retrait'),
-            ),
-          ],
-        ),
+      builder: (_) => SavingsOperationDialog(
+        goal: goal,
+        isDeposit: isDeposit,
+        wallets: wallets,
       ),
     );
-
-    if (result == true) {
-      try {
-        final amount = int.parse(amountController.text.trim());
-        if (type == 'deposit') {
-          await savingsService.deposit(
-            goalId: goal.id,
-            amount: amount,
-            walletId: linkWallet ? selectedWalletId : null,
-            description: descriptionController.text.trim().isEmpty
-                ? null
-                : descriptionController.text.trim(),
-          );
-        } else {
-          await savingsService.withdraw(
-            goalId: goal.id,
-            amount: amount,
-            walletId: linkWallet ? selectedWalletId : null,
-            description: descriptionController.text.trim().isEmpty
-                ? null
-                : descriptionController.text.trim(),
-          );
-        }
-        await _load();
-        _message(type == 'deposit' ? 'Ajout enregistré.' : 'Retrait enregistré.');
-      } catch (error) {
-        _message(error is StateError ? error.message : 'Opération impossible.');
-      }
+    if (input == null) return;
+    try {
+      final save = isDeposit ? savingsService.deposit : savingsService.withdraw;
+      await save(
+        goalId: goal.id,
+        amount: input.amount,
+        walletId: input.walletId,
+        description: input.description,
+      );
+      await _load();
+      _message(isDeposit ? 'Ajout enregistré.' : 'Retrait enregistré.');
+    } catch (error) {
+      _message(error is StateError ? error.message : 'Opération impossible.');
     }
-    amountController.dispose();
-    descriptionController.dispose();
   }
 
   void _message(String message) {

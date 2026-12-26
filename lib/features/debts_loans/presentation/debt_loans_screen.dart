@@ -200,10 +200,10 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              Expanded(child: Text(
                 isDebt ? 'Mes dettes' : 'Mes prêts accordés',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
+              )),
               Text('${visible.length} dossier(s)', style: TextStyle(color: context.palette.secondaryText, fontSize: 12)),
             ],
           ),

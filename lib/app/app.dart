@@ -20,6 +20,10 @@ class SmartBudgetApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: preferences.themeMode,
         routerConfig: appRouter,
+        // French is the only language: it also applies to the calendars.
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) {
           final dark = Theme.of(context).brightness == Brightness.dark;
           // Keeps the status bar readable on screens without an AppBar.

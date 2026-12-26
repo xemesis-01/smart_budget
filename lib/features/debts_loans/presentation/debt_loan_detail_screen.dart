@@ -7,6 +7,7 @@ import '../../../core/notifications/debt_loan_notification_service.dart';
 import '../../../core/security/pin_confirmation.dart';
 import 'debt_loan_form_screen.dart';
 import '../../../app/theme/app_palette.dart';
+import 'repayment_dialog.dart';
 
 enum _DossierAction { edit, abandon, delete }
 
@@ -207,127 +208,26 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
   }
 
   Future<void> _addRepayment() async {
-    final amountController = TextEditingController();
-    final noteController = TextEditingController();
-    int? selectedWalletId;
-
-    final confirmed = await showDialog<bool>(
+    final input = await showDialog<RepaymentInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(_dossier.type == 'debt' ? 'Rembourser ma dette' : 'Enregistrer un remboursement reçu'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Solde restant : ${_money(_dossier.remainingAmount)}',
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: amountController,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Montant du remboursement',
-                    suffixText: 'FCFA',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  _dossier.type == 'debt'
-                      ? 'Déduire le remboursement de :'
-                      : 'Ajouter le remboursement à :',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<int>(
-                  initialValue: selectedWalletId ?? 0,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Portefeuille'),
-                  items: [
-                    const DropdownMenuItem<int>(
-                      value: 0,
-                      child: Text('Sans portefeuille'),
-                    ),
-                    ..._wallets.map((wallet) => DropdownMenuItem<int>(
-                      value: wallet.id,
-                      child: Text('${wallet.name} — ${_money(wallet.balance)}'),
-                    )),
-                  ],
-                  onChanged: (value) => setDialogState(
-                    () => selectedWalletId = value == null || value == 0 ? null : value,
-                  ),
-                ),
-                if (_dossier.type == 'debt' && selectedWalletId != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'Solde disponible : ${_money(_wallets.firstWhere((w) => w.id == selectedWalletId).balance)}',
-                      style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  'Tu peux aussi enregistrer le remboursement sans portefeuille.',
-                  style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: noteController,
-                  maxLength: 200,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (facultative)',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final amount = int.tryParse(amountController.text.trim());
-                if (amount == null || amount <= 0 ||
-                    amount > _dossier.remainingAmount) {
-                  return;
-                }
-                if (_dossier.type == 'debt' && selectedWalletId != null &&
-                    _wallets.firstWhere((w) => w.id == selectedWalletId).balance < amount) {
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => RepaymentDialog(dossier: _dossier, wallets: _wallets),
     );
-
-    if (confirmed == true) {
-      try {
-        await _service.addRepayment(
-          dossierId: _dossier.id,
-          amount: int.parse(amountController.text.trim()),
-          walletId: selectedWalletId,
-          description: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
-        );
-        await _syncReminders();
-        await _load();
-        _message('Remboursement enregistré.');
-      } catch (error) {
-        _message(error is StateError || error is ArgumentError
-            ? error.toString().replaceFirst('Bad state: ', '').replaceFirst('Invalid argument(s): ', '')
-            : 'Impossible d’enregistrer le remboursement.');
-      }
+    if (input == null) return;
+    try {
+      await _service.addRepayment(
+        dossierId: _dossier.id,
+        amount: input.amount,
+        walletId: input.walletId,
+        description: input.description,
+      );
+      await _syncReminders();
+      await _load();
+      _message('Remboursement enregistré.');
+    } catch (error) {
+      _message(error is StateError
+          ? error.message
+          : 'Impossible d’enregistrer le remboursement.');
     }
-    amountController.dispose();
-    noteController.dispose();
   }
 
   @override

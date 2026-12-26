@@ -235,7 +235,7 @@ Le module Statistiques exploite les transactions locales et les périodes sélec
 - La borne de fin d'une période statistique est exclusive.
 - Les segments et barres comparables doivent conserver une épaisseur uniforme, sans donner une épaisseur différente à la catégorie ayant la valeur la plus élevée.
 
-Les filtres personnalisés et leurs sélecteurs de dates restent à vérifier (voir les points reportés).
+La période personnalisée se choisit dans un seul calendrier et s'affiche sous le sélecteur.
 
 ### 3.8 Paramètres
 
@@ -332,15 +332,15 @@ Les fichiers exportés doivent être enregistrés sur l'appareil afin que l'util
 
 ## 5. Bugs et vérifications reportés
 
-Les éléments ci-dessous ont été volontairement reportés pour ne pas interrompre la progression fonctionnelle. Ils ne doivent pas être oubliés ; ils sont à traiter pendant la phase de correction et de stabilisation avant la publication de la version 1.
+Les anomalies reportées pendant le développement ont été traitées lors de la stabilisation de la version 1.
 
-| Élément reporté | Description | Moment prévu |
-|---|---|---|
-| Annulation d'un ajout d'épargne | Une erreur/assertion `_dependents.isEmpty` a été observée lorsqu'on annule le parcours d'ajout après avoir saisi un montant. | Stabilisation finale. |
-| Annulation d'une opération de dette/prêt | Un problème similaire du bouton Annuler a été observé après la saisie du montant dans un parcours de dette/prêt. | Stabilisation finale. |
-| Filtre de dates personnalisé des statistiques | Le filtre personnalisé ne permettait pas correctement de sélectionner les dates. | Reprise du filtre Statistiques. |
+| Élément | Cause et correction |
+|---|---|
+| Annulation d'un ajout d'épargne ou d'un remboursement | L'erreur `_dependents.isEmpty` venait de champs détruits pendant la fermeture de la fenêtre. Chaque fenêtre gère maintenant ses propres champs et indique pourquoi un montant est refusé. |
+| Filtre de dates personnalisé des statistiques | Un seul calendrier permet de choisir le début et la fin ; la période choisie est affichée sous le sélecteur. |
+| Calendriers en anglais | Les calendriers et textes système de l'application sont en français. |
 
-Ces points sont des anomalies connues et reportées, pas des fonctionnalités considérées comme terminées. Une correction ne doit pas introduire de régression dans les parcours déjà validés.
+Ces corrections sont couvertes par des tests automatisés et validées sur le Samsung Galaxy S23. Une nouvelle correction ne doit pas introduire de régression dans les parcours déjà validés.
 
 ---
 

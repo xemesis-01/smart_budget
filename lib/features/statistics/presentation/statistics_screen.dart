@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/statistics_service.dart';
 import '../../../core/database/services/savings_service.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../app/theme/app_palette.dart';
 import 'financial_insight_card.dart';
 
@@ -50,8 +51,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       case 'Année':
         return DateTime(now.year + 1);
       case 'Personnalisée':
-        return (_customEnd ?? DateTime(now.year, now.month + 1, 0))
-            .add(const Duration(days: 1));
+        final last = _customEnd ?? now;
+        return DateTime(last.year, last.month, last.day + 1);
       default:
         return DateTime(now.year, now.month + 1);
     }
@@ -75,42 +76,25 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Future<void> _selectCustomPeriod() async {
     final now = DateTime.now();
-    final start = await showDatePicker(
+    final today = DateTime(now.year, now.month, now.day);
+    final range = await showDateRangePicker(
       context: context,
-      initialDate: _customStart ?? DateTime(now.year, now.month),
+      initialDateRange: DateTimeRange(
+        start: _customStart ?? DateTime(now.year, now.month),
+        end: _customEnd ?? today,
+      ),
       firstDate: DateTime(2000),
-      lastDate: now,
-      helpText: 'Date de début',
-      cancelText: 'Annuler',
-      confirmText: 'Suivant',
-    );
-    if (start == null || !mounted) return;
-
-    final end = await showDatePicker(
-      context: context,
-      initialDate: _customEnd != null && !_customEnd!.isBefore(start)
-          ? _customEnd!
-          : start,
-      firstDate: start,
-      lastDate: now,
-      helpText: 'Date de fin',
+      lastDate: today,
+      helpText: 'Choisir une période',
       cancelText: 'Annuler',
       confirmText: 'Valider',
+      saveText: 'Valider',
     );
-    if (end == null || !mounted) return;
-
-    if (end.isBefore(start)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La date de fin doit être après la date de début.'),
-        ),
-      );
-      return;
-    }
+    if (range == null || !mounted) return;
 
     setState(() {
-      _customStart = start;
-      _customEnd = end;
+      _customStart = range.start;
+      _customEnd = range.end;
       selectedPeriod = 'Personnalisée';
     });
   }
@@ -245,6 +229,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   }).toList(),
                 ),
               ),
+
+              if (selectedPeriod == 'Personnalisée' && _customStart != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Du ${formatDate(_customStart!)} au ${formatDate(_customEnd!)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: context.palette.accent,
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 20),
 

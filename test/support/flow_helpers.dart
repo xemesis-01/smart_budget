@@ -28,6 +28,16 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
   }
 }
 
+/// Lets the queries still running in the background finish.
+Future<void> settleDatabase(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pump();
