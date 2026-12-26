@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:drift/drift.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -146,7 +144,7 @@ class PdfExportService {
                       _bodyCell(detail.isEmpty ? '—' : detail),
                       _bodyCell(walletNames[transaction.walletId] ?? '—'),
                       _bodyCell(
-                        '${_formatAmount(transaction.amount)}',
+                        _formatAmount(transaction.amount),
                         align: pw.TextAlign.right,
                       ),
                     ],
