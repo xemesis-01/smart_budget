@@ -638,6 +638,25 @@ flutter run -d <device_id>
 
 Remplacer `<device_id>` par l'identifiant retourné par `flutter devices`.
 
+### Version de publication
+
+La version de publication est signée avec une clé privée, décrite dans `android/key.properties`. Ce fichier et la clé ne sont jamais ajoutés au dépôt :
+
+```properties
+storeFile=/chemin/vers/la-cle.jks
+storePassword=...
+keyAlias=smart_budget
+keyPassword=...
+```
+
+```bash
+flutter build apk --release --target-platform android-arm64
+```
+
+Sans `key.properties`, l'APK de publication n'est pas signé et ne s'installe pas. La clé et son mot de passe doivent être conservés en lieu sûr : une mise à jour doit être signée avec la même clé.
+
+La version de test et la version de publication ont des signatures différentes. Pour passer de l'une à l'autre, il faut enregistrer une sauvegarde manuelle hors de l'application, désinstaller, installer, puis restaurer. Désinstaller efface les données de l'application.
+
 ---
 
 ## 12. Tests et validation

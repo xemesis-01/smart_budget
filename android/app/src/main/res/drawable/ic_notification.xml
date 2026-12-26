@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android only keeps the shape of a notification icon: the logo in white. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.34,1.75 C5.54,1.84 1.00,6.26 1.00,11.84 C1.00,17.69 5.26,22.26 10.29,22.26 C14.97,22.26 18.40,18.26 21.97,10.72 L22.94,11.52 L23.00,7.04 L18.86,9.04 L20.51,9.69 C18.40,12.84 15.54,15.98 9.11,19.58 C8.83,19.75 8.46,19.75 8.17,19.58 C4.97,18.26 2.86,14.84 2.86,11.12 C2.86,6.26 6.40,2.41 11.34,2.01 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.06,10.69 L8.49,10.69 8.49,18.84 6.54,17.69 5.06,16.06 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.43,6.75 L12.86,6.75 12.86,16.26 9.43,18.46 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13.83,3.06 L17.43,3.06 17.37,12.66 13.77,15.58 Z" />
+</vector>
