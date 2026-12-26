@@ -274,7 +274,7 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Sauvegarde manuelle | Fonctionnelle et validée sur le Samsung Galaxy S23 : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi. |
 | Restauration | Fonctionnelle et validée sur le Samsung Galaxy S23 : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Le PIN reste inchangé. |
 | Sauvegarde automatique hebdomadaire | Après déverrouillage du PIN, une copie SQLite locale est créée si la dernière sauvegarde hebdomadaire réussie remonte à au moins 7 jours. Les quatre copies automatiques les plus récentes sont conservées dans le stockage privé de l'application ; les sauvegardes manuelles ne sont jamais supprimées. L'écran Sauvegarde et restauration affiche la date et l'heure de la dernière copie automatique détectée, ou indique qu'aucune copie n'est disponible. |
-| Export PDF | Écran présent ; génération et enregistrement du PDF à implémenter. |
+| Export PDF | Génération d'un rapport PDF multipage avec les opérations, les portefeuilles, les totaux de revenus et de dépenses ; partage ou enregistrement via le sélecteur natif Android. Validation sur appareil à effectuer. |
 | Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
 | Export CSV | Écran présent ; génération et enregistrement du fichier à implémenter. |
 | Gestion des catégories depuis Paramètres | Entrée visible ; écran de gestion complet à relier. |
@@ -312,11 +312,11 @@ Drift garde une connexion ouverte sur une base SQLite partagée par les différe
 
 Les formats affichés et décidés sont :
 
-- PDF : rapport lisible et imprimable.
+- PDF : rapport multipage lisible et imprimable, contenant toutes les opérations triées de la plus récente à la plus ancienne, les dates, les descriptions/catégories, les portefeuilles associés et les totaux des revenus, dépenses et leur différence.
 - XLSX : analyse des données dans un tableur.
 - CSV : transfert des transactions.
 
-Les fichiers exportés doivent être enregistrés sur l'appareil afin que l'utilisateur puisse ensuite les partager ou les déplacer.
+Les fichiers exportés doivent être enregistrés sur l'appareil afin que l'utilisateur puisse ensuite les partager ou les déplacer. Le PDF est généré localement à partir de la base Drift et transmis à la feuille de partage/impression native ; aucune donnée n'est envoyée à un service distant.
 
 ---
 
