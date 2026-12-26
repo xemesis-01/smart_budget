@@ -205,18 +205,7 @@ class BackupService {
         throw StateError('La base de données actuelle est introuvable.');
       }
 
-      // Keep a consistent temporary copy so a failed replacement can roll back.
-      final escapedRollbackPath = rollbackFile.path.replaceAll("'", "''");
-      await database.customStatement(
-        "VACUUM INTO '$escapedRollbackPath'",
-      );
-
-      if (!await rollbackFile.exists() || await rollbackFile.length() == 0) {
-        throw StateError(
-          'Impossible de créer la copie de sécurité avant restauration.',
-        );
-      }
-
+      // Close Drift first so SQLite flushes committed data before the file move.
       await database.close();
 
       final walFile = File('${databaseFile.path}-wal');
@@ -224,12 +213,13 @@ class BackupService {
       if (await walFile.exists()) await walFile.delete();
       if (await shmFile.exists()) await shmFile.delete();
 
-      await databaseFile.delete();
+      // Keep the current database under a rollback name until replacement succeeds.
+      await databaseFile.rename(rollbackFile.path);
       originalDatabaseMoved = true;
 
       await backup.file.rename(databaseFile.path);
 
-      // The replacement is complete; the rollback copy is no longer needed.
+      // The replacement is complete; the previous database is no longer needed.
       if (await rollbackFile.exists()) {
         await rollbackFile.delete();
       }
