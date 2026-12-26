@@ -271,7 +271,7 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 
 | Fonctionnalité | État constaté / travail restant |
 |---|---|
-| Sauvegarde manuelle | Écran présent ; action de création de sauvegarde à implémenter. |
+| Sauvegarde manuelle | Première implémentation : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi avec le sélecteur système Android. À valider sur appareil physique. |
 | Restauration | Écran présent ; sélection, validation et restauration d'un fichier à implémenter. |
 | Sauvegarde automatique hebdomadaire | Fréquence hebdomadaire affichée, mais planification et exécution réelles à implémenter. |
 | Export PDF | Écran présent ; génération et enregistrement du PDF à implémenter. |
@@ -289,10 +289,12 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 La sauvegarde doit respecter les choix produit suivants :
 
 - Fonctionnement local, sans compte et sans service cloud.
-- Sauvegarde manuelle déclenchée par l'utilisateur.
+- Sauvegarde manuelle déclenchée par l'utilisateur ; une première implémentation utilise `VACUUM INTO` pour produire une copie SQLite cohérente, puis `file_picker` pour laisser l'utilisateur choisir le nom et l'emplacement du fichier `.sqlite`.
 - Sauvegarde automatique chaque semaine, exécutée à l'ouverture de l'application lorsqu'une sauvegarde hebdomadaire est due.
 - Restauration à partir d'un fichier de sauvegarde sélectionné par l'utilisateur.
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
+- La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis le transmet au sélecteur de fichiers ; le fichier temporaire est supprimé après l'opération.
+- Cette première implémentation de sauvegarde manuelle reste à valider sur le Samsung Galaxy S23 avant de la considérer comme terminée.
 - Le PIN est conservé séparément dans le stockage sécurisé ; une sauvegarde de la base financière ne doit pas écraser le PIN.
 
 L'implémentation doit prendre en compte le fait que Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La copie et le remplacement de la base doivent donc être réalisés de manière cohérente et sûre. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
@@ -455,6 +457,7 @@ Ces valeurs constituent les repères du design existant ; elles ne doivent pas �
 | Notifications locales | flutter_local_notifications |
 | Fuseaux horaires | flutter_timezone et timezone |
 | Chemins et fichiers | path et path_provider |
+| Sélection et enregistrement de fichiers | file_picker |
 | Tests | flutter_test |
 | Génération Drift | drift_dev et build_runner |
 
