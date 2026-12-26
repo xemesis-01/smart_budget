@@ -14,6 +14,42 @@ class BackupScreen extends StatefulWidget {
 class _BackupScreenState extends State<BackupScreen> {
   bool _isBackingUp = false;
   bool _isRestoring = false;
+  DateTime? _lastAutomaticBackup;
+  bool _isCheckingAutomaticBackup = true;
+  bool _automaticBackupCheckFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastAutomaticBackup();
+  }
+
+  Future<void> _loadLastAutomaticBackup() async {
+    try {
+      final lastBackup = await BackupService.getLastWeeklyBackupDate();
+      if (!mounted) return;
+      setState(() {
+        _lastAutomaticBackup = lastBackup;
+        _isCheckingAutomaticBackup = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _automaticBackupCheckFailed = true;
+        _isCheckingAutomaticBackup = false;
+      });
+    }
+  }
+
+  String _formatBackupDate(DateTime date) {
+    final localDate = date.toLocal();
+    final day = localDate.day.toString().padLeft(2, '0');
+    final month = localDate.month.toString().padLeft(2, '0');
+    final year = localDate.year.toString();
+    final hour = localDate.hour.toString().padLeft(2, '0');
+    final minute = localDate.minute.toString().padLeft(2, '0');
+    return '$day/$month/$year à $hour:$minute';
+  }
 
   Future<void> _createManualBackup() async {
     if (_isBackingUp) return;
@@ -245,19 +281,19 @@ class _BackupScreenState extends State<BackupScreen> {
                   color: const Color(0xFFD8E1ED),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.schedule_rounded,
                     color: Color(0xFF2563EB),
                     size: 24,
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Sauvegarde automatique',
                           style: TextStyle(
                             fontSize: 14,
@@ -265,20 +301,41 @@ class _BackupScreenState extends State<BackupScreen> {
                             color: Color(0xFF172033),
                           ),
                         ),
-                        SizedBox(height: 5),
-                        Text(
+                        const SizedBox(height: 5),
+                        const Text(
                           'Une copie locale est créée tous les 7 jours à l’ouverture de l’application.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _isCheckingAutomaticBackup
+                              ? 'Vérification de la dernière sauvegarde...'
+                              : _automaticBackupCheckFailed
+                                  ? 'Impossible de vérifier la sauvegarde automatique.'
+                                  : _lastAutomaticBackup != null
+                                      ? 'Dernière sauvegarde réussie : ${_formatBackupDate(_lastAutomaticBackup!)}'
+                                      : 'Aucune sauvegarde automatique détectée sur cet appareil.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _lastAutomaticBackup != null
+                                ? const Color(0xFF16A34A)
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Icon(
-                    Icons.check_circle_outline_rounded,
-                    color: Color(0xFF16A34A),
+                    _lastAutomaticBackup != null
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.info_outline_rounded,
+                    color: _lastAutomaticBackup != null
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF64748B),
                   ),
                 ],
               ),
