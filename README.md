@@ -271,8 +271,8 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 
 | Fonctionnalité | État constaté / travail restant |
 |---|---|
-| Sauvegarde manuelle | Première implémentation : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi avec le sélecteur système Android. À valider sur appareil physique. |
-| Restauration | Écran présent ; sélection, validation et restauration d'un fichier à implémenter. |
+| Sauvegarde manuelle | Fonctionnelle et validée sur le Samsung Galaxy S23 : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi. |
+| Restauration | Première implémentation : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Test complet sur appareil physique restant à effectuer. |
 | Sauvegarde automatique hebdomadaire | Fréquence hebdomadaire affichée, mais planification et exécution réelles à implémenter. |
 | Export PDF | Écran présent ; génération et enregistrement du PDF à implémenter. |
 | Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
@@ -294,10 +294,14 @@ La sauvegarde doit respecter les choix produit suivants :
 - Restauration à partir d'un fichier de sauvegarde sélectionné par l'utilisateur.
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
 - La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis attend (`await`) la fin du sélecteur de fichiers avant de supprimer le fichier temporaire, y compris après une annulation.
-- Cette première implémentation de sauvegarde manuelle reste à valider sur le Samsung Galaxy S23 avant de la considérer comme terminée.
+- La sauvegarde manuelle a été testée avec succès sur le Samsung Galaxy S23.
+- La restauration copie d'abord le fichier sélectionné dans le stockage privé de l'application, puis vérifie l'intégrité SQLite, la version du schéma, la présence des tables attendues et les clés étrangères avant toute modification des données courantes.
+- Après confirmation, la connexion Drift est fermée et le fichier actuel est conservé temporairement sous un nom de retour arrière. Le fichier validé le remplace ; en cas d'échec, le fichier précédent est remis en place.
+- Après une restauration réussie, l'application demande sa fermeture afin que la base restaurée soit rouverte proprement au prochain lancement. Le PIN reste dans le stockage sécurisé et n'est pas remplacé.
+- La restauration doit encore être testée sur le Samsung Galaxy S23 avant d'être considérée comme validée.
 - Le PIN est conservé séparément dans le stockage sécurisé ; une sauvegarde de la base financière ne doit pas écraser le PIN.
 
-L'implémentation doit prendre en compte le fait que Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La copie et le remplacement de la base doivent donc être réalisés de manière cohérente et sûre. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
+Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La restauration ferme cette connexion avant le remplacement du fichier et impose la fermeture de l'application pour éviter que des services ou des écrans conservent l'ancienne connexion. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
 
 ### 4.2 Exportation
 
@@ -660,4 +664,4 @@ Pour préserver la stabilité de Smart Budget :
 
 ### Priorité de travail immédiate
 
-La prochaine fonctionnalité à finaliser est la **sauvegarde manuelle**, suivie de tests sur l'appareil Android. La restauration sera ensuite développée, puis la sauvegarde automatique hebdomadaire. Les fonctions d'exportation et les autres options Paramètres seront traitées séparément, sans refonte de leur présentation.
+La prochaine étape est de tester la **restauration** sur l'appareil Android. Après validation, la sauvegarde automatique hebdomadaire sera développée. Les fonctions d'exportation et les autres options Paramètres seront traitées séparément, sans refonte de leur présentation.
