@@ -33,6 +33,37 @@ class BackupService {
   const BackupService._();
   static bool _weeklyBackupInProgress = false;
 
+  static Future<DateTime?> getLastWeeklyBackupDate() async {
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final weeklyDirectory = Directory(
+      p.join(documentsDirectory.path, 'weekly_backups'),
+    );
+
+    if (!await weeklyDirectory.exists()) return null;
+
+    final markerFile = File(
+      p.join(weeklyDirectory.path, '.last_weekly_backup'),
+    );
+    if (!await markerFile.exists()) return null;
+
+    final markerValue = await markerFile.readAsString();
+    final lastBackup = DateTime.tryParse(markerValue.trim());
+    if (lastBackup == null) return null;
+
+    var hasBackupFile = false;
+    await for (final entity in weeklyDirectory.list()) {
+      if (entity is File &&
+          p.basename(entity.path).startsWith('smart_budget_weekly_') &&
+          p.extension(entity.path) == '.sqlite' &&
+          await entity.length() > 0) {
+        hasBackupFile = true;
+        break;
+      }
+    }
+
+    return hasBackupFile ? lastBackup : null;
+  }
+
   static Future<void> createWeeklyBackupIfDue({
     required AppDatabase database,
   }) async {
