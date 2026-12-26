@@ -293,7 +293,7 @@ La sauvegarde doit respecter les choix produit suivants :
 - Sauvegarde automatique chaque semaine, exécutée à l'ouverture de l'application lorsqu'une sauvegarde hebdomadaire est due.
 - Restauration à partir d'un fichier de sauvegarde sélectionné par l'utilisateur.
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
-- La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis le transmet au sélecteur de fichiers ; le fichier temporaire est supprimé après l'opération.
+- La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis attend (`await`) la fin du sélecteur de fichiers avant de supprimer le fichier temporaire, y compris après une annulation.
 - Cette première implémentation de sauvegarde manuelle reste à valider sur le Samsung Galaxy S23 avant de la considérer comme terminée.
 - Le PIN est conservé séparément dans le stockage sécurisé ; une sauvegarde de la base financière ne doit pas écraser le PIN.
 
