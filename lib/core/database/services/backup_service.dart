@@ -31,6 +31,87 @@ class _BackupValidationDatabase extends AppDatabase {
 
 class BackupService {
   const BackupService._();
+  static bool _weeklyBackupInProgress = false;
+
+  static Future<void> createWeeklyBackupIfDue({
+    required AppDatabase database,
+  }) async {
+    if (_weeklyBackupInProgress) return;
+    _weeklyBackupInProgress = true;
+
+    File? backupFile;
+
+    try {
+      final documentsDirectory = await getApplicationDocumentsDirectory();
+      final weeklyDirectory = Directory(
+        p.join(documentsDirectory.path, 'weekly_backups'),
+      );
+      await weeklyDirectory.create(recursive: true);
+
+      final markerFile = File(
+        p.join(weeklyDirectory.path, '.last_weekly_backup'),
+      );
+      final now = DateTime.now();
+
+      if (await markerFile.exists()) {
+        final markerValue = await markerFile.readAsString();
+        final lastBackup = DateTime.tryParse(markerValue.trim());
+        if (lastBackup != null &&
+            now.difference(lastBackup) < const Duration(days: 7)) {
+          return;
+        }
+      }
+
+      final timestamp = '${now.year}'
+          '${now.month.toString().padLeft(2, '0')}'
+          '${now.day.toString().padLeft(2, '0')}_'
+          '${now.hour.toString().padLeft(2, '0')}'
+          '${now.minute.toString().padLeft(2, '0')}'
+          '${now.second.toString().padLeft(2, '0')}_'
+          '${now.microsecond.toString().padLeft(6, '0')}';
+      backupFile = File(
+        p.join(weeklyDirectory.path, 'smart_budget_weekly_$timestamp.sqlite'),
+      );
+
+      final escapedPath = backupFile.path.replaceAll("'", "''");
+      await database.customStatement("VACUUM INTO '$escapedPath'");
+
+      if (!await backupFile.exists() || await backupFile.length() == 0) {
+        throw StateError('La sauvegarde hebdomadaire est vide ou absente.');
+      }
+
+      await markerFile.writeAsString(now.toIso8601String(), flush: true);
+      await _keepLatestWeeklyBackups(weeklyDirectory);
+    } catch (_) {
+      if (backupFile != null && await backupFile.exists()) {
+        await backupFile.delete();
+      }
+      rethrow;
+    } finally {
+      _weeklyBackupInProgress = false;
+    }
+  }
+
+  static Future<void> _keepLatestWeeklyBackups(
+    Directory directory,
+  ) async {
+    final backups = <File>[];
+
+    await for (final entity in directory.list()) {
+      if (entity is File &&
+          p.basename(entity.path).startsWith('smart_budget_weekly_') &&
+          p.extension(entity.path) == '.sqlite') {
+        backups.add(entity);
+      }
+    }
+
+    backups.sort((a, b) => b.path.compareTo(a.path));
+
+    for (final oldBackup in backups.skip(4)) {
+      await oldBackup.delete();
+    }
+  }
+
 
   static Future<Uri?> createManualBackup({
     required AppDatabase database,
