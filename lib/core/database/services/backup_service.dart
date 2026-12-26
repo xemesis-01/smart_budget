@@ -13,6 +13,21 @@ class PreparedBackup {
   final File file;
 }
 
+class _BackupValidationDatabase extends AppDatabase {
+  _BackupValidationDatabase(File file)
+      : super.forTesting(NativeDatabase(file));
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {},
+        onUpgrade: (Migrator m, int from, int to) async {
+          throw FormatException(
+            'Version de sauvegarde non prise en charge : $from.',
+          );
+        },
+      );
+}
+
 class BackupService {
   const BackupService._();
 
@@ -107,7 +122,7 @@ class BackupService {
     AppDatabase? validationDatabase;
 
     try {
-      validationDatabase = AppDatabase.forTesting(NativeDatabase(file));
+      validationDatabase = _BackupValidationDatabase(file);
 
       final integrityRow = await validationDatabase
           .customSelect('PRAGMA integrity_check')
