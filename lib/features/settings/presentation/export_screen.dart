@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/services/data_export_service.dart';
 import '../../../core/database/services/pdf_export_service.dart';
 
 class ExportScreen extends StatefulWidget {
@@ -12,32 +16,61 @@ class ExportScreen extends StatefulWidget {
 }
 
 class _ExportScreenState extends State<ExportScreen> {
-  bool _isExportingPdf = false;
+  final _service = DataExportService(appDatabase);
+
+  /// Format being exported, or null when idle.
+  String? _exporting;
+
+  Future<void> _export(String format, Future<void> Function() action) async {
+    if (_exporting != null) return;
+
+    setState(() => _exporting = format);
+    try {
+      await action();
+    } catch (_) {
+      _message('Impossible de générer le fichier $format.');
+    } finally {
+      if (mounted) setState(() => _exporting = null);
+    }
+  }
+
+  void _message(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _fileName(String content, String extension) {
+    final now = DateTime.now();
+    return 'smart_budget_${content}_${now.year}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}.$extension';
+  }
 
   Future<void> _exportPdf() async {
-    if (_isExportingPdf) return;
+    final bytes = await PdfExportService.buildTransactionsReport(appDatabase);
+    await Printing.sharePdf(bytes: bytes, filename: _fileName('rapport', 'pdf'));
+  }
 
-    setState(() => _isExportingPdf = true);
-    try {
-      final bytes =
-          await PdfExportService.buildTransactionsReport(appDatabase);
-      final now = DateTime.now();
-      final fileName =
-          'smart_budget_rapport_${now.year}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}.pdf';
-
-      await Printing.sharePdf(bytes: bytes, filename: fileName);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossible de générer le rapport PDF.'),
-        ),
+  Future<void> _exportXlsx() async => _save(
+        await _service.buildWorkbook(),
+        _fileName('donnees', 'xlsx'),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
-    } finally {
-      if (mounted) setState(() => _isExportingPdf = false);
-    }
+
+  Future<void> _exportCsv() async => _save(
+        await _service.buildCsv(),
+        _fileName('transactions', 'csv'),
+        'text/csv',
+      );
+
+  Future<void> _save(Uint8List bytes, String fileName, String mimeType) async {
+    final saved = await FilePicker.saveFile(
+      dialogTitle: 'Enregistrer l’export Smart Budget',
+      fileName: fileName,
+      bytes: bytes,
+      mimeType: mimeType,
+    );
+    if (saved != null) _message('Fichier enregistré avec succès.');
   }
 
   @override
@@ -119,28 +152,30 @@ class _ExportScreenState extends State<ExportScreen> {
             _ExportFormatCard(
               icon: Icons.picture_as_pdf_outlined,
               title: 'Document PDF',
-              subtitle: _isExportingPdf
+              subtitle: _exporting == 'PDF'
                   ? 'Préparation du rapport...'
                   : 'Pour lire ou imprimer un rapport financier',
               format: 'PDF',
-              isLoading: _isExportingPdf,
-              onTap: _exportPdf,
+              isLoading: _exporting == 'PDF',
+              onTap: () => _export('PDF', _exportPdf),
             ),
             const SizedBox(height: 14),
-            const _ExportFormatCard(
+            _ExportFormatCard(
               icon: Icons.table_chart_outlined,
               title: 'Fichier Excel',
               subtitle: 'Pour analyser vos données dans un tableur',
               format: 'XLSX',
-              onTap: null,
+              isLoading: _exporting == 'XLSX',
+              onTap: () => _export('XLSX', _exportXlsx),
             ),
             const SizedBox(height: 14),
-            const _ExportFormatCard(
+            _ExportFormatCard(
               icon: Icons.description_outlined,
               title: 'Fichier CSV',
               subtitle: 'Pour transférer vos transactions',
               format: 'CSV',
-              onTap: null,
+              isLoading: _exporting == 'CSV',
+              onTap: () => _export('CSV', _exportCsv),
             ),
             const SizedBox(height: 24),
             Container(
@@ -161,9 +196,10 @@ class _ExportScreenState extends State<ExportScreen> {
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Le rapport PDF contient toutes les opérations '
-                      'enregistrées. Vous pourrez ensuite le partager ou '
-                      'l’enregistrer depuis votre appareil.',
+                      'Les trois formats contiennent toutes les opérations '
+                      'enregistrées. Le PDF peut être partagé ; pour Excel et '
+                      'CSV, vous choisissez où enregistrer le fichier. Dans ces '
+                      'deux formats, les sorties d’argent sont négatives.',
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.5,

@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../utils/transaction_types.dart';
 import '../app_database.dart';
 
 class PdfExportService {
@@ -25,7 +27,16 @@ class PdfExportService {
         .fold<int>(0, (total, item) => total + item.amount);
     final now = DateTime.now();
 
+    // The built-in PDF fonts lack characters such as « ’ », « — » and « • ».
     final document = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: pw.Font.ttf(
+          await rootBundle.load('assets/fonts/Inter-Regular.ttf'),
+        ),
+        bold: pw.Font.ttf(
+          await rootBundle.load('assets/fonts/Inter-Bold.ttf'),
+        ),
+      ),
       title: 'Rapport financier Smart Budget',
       author: 'Smart Budget',
     );
@@ -130,7 +141,7 @@ class PdfExportService {
                   ].map(_headerCell).toList(),
                 ),
                 ...transactions.map((transaction) {
-                  final type = _typeLabel(transaction.type);
+                  final type = transactionTypeLabel(transaction.type);
                   final detail = [
                     if ((transaction.description ?? '').trim().isNotEmpty)
                       transaction.description!.trim(),
@@ -223,19 +234,6 @@ class PdfExportService {
         style: const pw.TextStyle(fontSize: 7),
       ),
     );
-  }
-
-  static String _typeLabel(String type) {
-    switch (type) {
-      case 'income':
-        return 'Revenu';
-      case 'expense':
-        return 'Dépense';
-      case 'initial_balance':
-        return 'Solde initial';
-      default:
-        return type.replaceAll('_', ' ');
-    }
   }
 
   static String _formatDate(DateTime date) =>

@@ -49,6 +49,7 @@ dependencies:
   file_picker: ^13.6.3
   pdf: ^3.14.0
   printing: ^6.0.0
+  archive: ^4.8.0
 
 dev_dependencies:
   flutter_test:

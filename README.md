@@ -277,9 +277,9 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Sauvegarde manuelle | Fonctionnelle et validée sur le Samsung Galaxy S23 : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi. |
 | Restauration | Fonctionnelle et validée sur le Samsung Galaxy S23 : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Le PIN reste inchangé. |
 | Sauvegarde automatique hebdomadaire | Après déverrouillage du PIN, une copie SQLite locale est créée si la dernière sauvegarde hebdomadaire réussie remonte à au moins 7 jours. Les quatre copies automatiques les plus récentes sont conservées dans le stockage privé de l'application ; les sauvegardes manuelles ne sont jamais supprimées. L'écran Sauvegarde et restauration affiche la date et l'heure de la dernière copie automatique détectée, ou indique qu'aucune copie n'est disponible. |
-| Export PDF | Génération d'un rapport PDF multipage avec les opérations, les portefeuilles, les totaux de revenus et de dépenses ; partage ou enregistrement via le sélecteur natif Android. Validation sur appareil à effectuer. |
-| Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
-| Export CSV | Écran présent ; génération et enregistrement du fichier à implémenter. |
+| Export PDF | Génération d'un rapport PDF multipage avec les opérations, les portefeuilles, les totaux de revenus et de dépenses ; partage ou enregistrement via le sélecteur natif Android. Police Inter intégrée et types d'opérations en français. Validé sur le Samsung Galaxy S23. |
+| Export Excel (XLSX) | Classeur généré localement avec trois feuilles : transactions, portefeuilles avec leurs soldes, dépenses par catégorie. L'utilisateur choisit l'emplacement. Validé sur le Samsung Galaxy S23. |
+| Export CSV | Toutes les transactions, en UTF-8 avec séparateur point-virgule pour Excel en français. Les sorties d'argent sont négatives : la somme des montants d'un portefeuille égale son solde. Validé sur le Samsung Galaxy S23. |
 | Gestion des catégories depuis Paramètres | Ajout, renommage et suppression. Renommer met aussi à jour les dépenses passées ; supprimer conserve leur nom. Les catégories par défaut ne peuvent pas être supprimées. Validé sur le Samsung Galaxy S23. |
 | Limites par catégorie | Plafond mensuel facultatif par catégorie, avec suivi du mois. Un dépassement déclenche un avertissement dans le formulaire de dépense, sans bloquer l'enregistrement. Validé sur le Samsung Galaxy S23. |
 | Renouvellement du budget | Choix entre reconduire le même montant (par défaut) et repartir à 0 chaque mois. Le budget du mois en cours est conservé lors du changement. Validé sur le Samsung Galaxy S23. |
@@ -472,6 +472,7 @@ Ces valeurs constituent les repères du design existant ; elles ne doivent pas �
 | Sélection et enregistrement de fichiers | file_picker |
 | Génération de rapports PDF | pdf |
 | Partage et impression PDF natifs | printing |
+| Compression des classeurs Excel | archive |
 | Tests | flutter_test |
 | Génération Drift | drift_dev et build_runner |
 
