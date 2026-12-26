@@ -272,8 +272,8 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Fonctionnalité | État constaté / travail restant |
 |---|---|
 | Sauvegarde manuelle | Fonctionnelle et validée sur le Samsung Galaxy S23 : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi. |
-| Restauration | Première implémentation : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Test complet sur appareil physique restant à effectuer. |
-| Sauvegarde automatique hebdomadaire | Fréquence hebdomadaire affichée, mais planification et exécution réelles à implémenter. |
+| Restauration | Fonctionnelle et validée sur le Samsung Galaxy S23 : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Le PIN reste inchangé. |
+| Sauvegarde automatique hebdomadaire | Après déverrouillage du PIN, une copie SQLite locale est créée si la dernière sauvegarde hebdomadaire réussie remonte à au moins 7 jours. Les quatre copies automatiques les plus récentes sont conservées dans le stockage privé de l'application ; les sauvegardes manuelles ne sont jamais supprimées. |
 | Export PDF | Écran présent ; génération et enregistrement du PDF à implémenter. |
 | Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
 | Export CSV | Écran présent ; génération et enregistrement du fichier à implémenter. |
@@ -290,7 +290,9 @@ La sauvegarde doit respecter les choix produit suivants :
 
 - Fonctionnement local, sans compte et sans service cloud.
 - Sauvegarde manuelle déclenchée par l'utilisateur ; une première implémentation utilise `VACUUM INTO` pour produire une copie SQLite cohérente, puis `file_picker` pour laisser l'utilisateur choisir le nom et l'emplacement du fichier `.sqlite`.
-- Sauvegarde automatique chaque semaine, exécutée à l'ouverture de l'application lorsqu'une sauvegarde hebdomadaire est due.
+- Sauvegarde automatique chaque semaine, vérifiée après le déverrouillage du PIN et exécutée à l'ouverture de l'application lorsqu'une sauvegarde hebdomadaire est due. La date de la dernière sauvegarde réussie est conservée dans un petit fichier privé ; une copie SQLite est créée avec `VACUUM INTO`.
+- Les sauvegardes automatiques sont conservées dans le sous-dossier privé `weekly_backups` du répertoire documents de l'application. Seules les quatre plus récentes sont conservées ; les fichiers de sauvegarde manuelle choisis par l'utilisateur ne sont jamais touchés.
+- Une erreur de sauvegarde automatique n'empêche jamais l'ouverture ni l'utilisation de l'application.
 - Restauration à partir d'un fichier de sauvegarde sélectionné par l'utilisateur.
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
 - La sauvegarde manuelle crée un fichier temporaire dans le répertoire temporaire de l'application, vérifie qu'il n'est pas vide, puis attend (`await`) la fin du sélecteur de fichiers avant de supprimer le fichier temporaire, y compris après une annulation.
@@ -298,7 +300,7 @@ La sauvegarde doit respecter les choix produit suivants :
 - La restauration copie d'abord le fichier sélectionné dans le stockage privé de l'application, puis vérifie l'intégrité SQLite, la version du schéma, la présence des tables attendues et les clés étrangères avant toute modification des données courantes.
 - Après confirmation, la connexion Drift est fermée et le fichier actuel est conservé temporairement sous un nom de retour arrière. Le fichier validé le remplace ; en cas d'échec, le fichier précédent est remis en place.
 - Après une restauration réussie, l'application demande sa fermeture afin que la base restaurée soit rouverte proprement au prochain lancement. Le PIN reste dans le stockage sécurisé et n'est pas remplacé.
-- La restauration doit encore être testée sur le Samsung Galaxy S23 avant d'être considérée comme validée.
+- La restauration a été testée avec succès sur le Samsung Galaxy S23 : les données restaurées ont été vérifiées et l'utilisateur a confirmé que tout fonctionnait correctement.
 - Le PIN est conservé séparément dans le stockage sécurisé ; une sauvegarde de la base financière ne doit pas écraser le PIN.
 
 Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La restauration ferme cette connexion avant le remplacement du fichier et impose la fermeture de l'application pour éviter que des services ou des écrans conservent l'ancienne connexion. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
@@ -666,4 +668,4 @@ Pour préserver la stabilité de Smart Budget :
 
 ### Priorité de travail immédiate
 
-La prochaine étape est de tester la **restauration** sur l'appareil Android. Après validation, la sauvegarde automatique hebdomadaire sera développée. Les fonctions d'exportation et les autres options Paramètres seront traitées séparément, sans refonte de leur présentation.
+La restauration est validée sur le Samsung Galaxy S23. La sauvegarde automatique hebdomadaire vient d'être implémentée et doit maintenant être analysée et testée sur l'appareil Android. Les fonctions d'exportation et les autres options Paramètres seront traitées séparément, sans refonte de leur présentation.
