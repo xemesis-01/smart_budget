@@ -60,7 +60,7 @@ Les soldes et les statistiques sont calculés à partir des opérations enregist
 - Le solde d'un portefeuille est calculé à partir de ses mouvements.
 - Un solde initial de portefeuille est enregistré comme une opération de type `initial_balance`.
 - Les revenus, dépenses et transferts liés à l'épargne ou aux remboursements sont représentés par des mouvements financiers.
-- Les montants sont stockés en nombres entiers, en FCFA.
+- Les montants sont stockés en nombres entiers, en FCFA. Une catégorie est conservée comme texte dans chaque transaction afin que l'historique reste lisible même si la catégorie est supprimée ultérieurement.
 
 ### 2.2 Protection et conservation de l'historique
 
@@ -227,6 +227,8 @@ Le module Statistiques exploite les transactions locales et les périodes sélec
 - Comparaison des revenus et dépenses selon la période.
 - Filtres temporels.
 - Données calculées à partir des opérations réelles.
+- Les statistiques de revenus et dépenses incluent uniquement les opérations de type revenu et dépense ; les soldes initiaux, transferts d'épargne et mouvements de dettes/prêts sont exclus de cette comparaison.
+- La borne de fin d'une période statistique est exclusive.
 - Les segments et barres comparables doivent conserver une épaisseur uniforme, sans donner une épaisseur différente à la catégorie ayant la valeur la plus élevée.
 
 Les filtres personnalisés et leurs sélecteurs de dates restent à vérifier (voir les points reportés).
@@ -293,7 +295,7 @@ La sauvegarde doit respecter les choix produit suivants :
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
 - Le PIN est conservé séparément dans le stockage sécurisé ; une sauvegarde de la base financière ne doit pas écraser le PIN.
 
-L'implémentation doit prendre en compte le fait que Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La copie et le remplacement de la base doivent donc être réalisés de manière cohérente et sûre.
+L'implémentation doit prendre en compte le fait que Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La copie et le remplacement de la base doivent donc être réalisés de manière cohérente et sûre. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
 
 ### 4.2 Exportation
 
@@ -361,13 +363,13 @@ Les couleurs centrales sont définies dans `lib/app/theme/app_colors.dart`.
 
 | Rôle | Couleur | Code |
 |---|---|---|
-| Bleu principal | <span style="color:#2563EB">■</span> Bleu | `#2563EB` |
-| Bleu foncé | <span style="color:#1E3A8A">■</span> Bleu foncé | `#1E3A8A` |
-| Fond clair | <span style="color:#F8FAFC">■</span> Gris bleuté très clair | `#F8FAFC` |
-| Surface blanche | <span style="color:#FFFFFF">■</span> Blanc | `#FFFFFF` |
-| Texte principal | <span style="color:#172033">■</span> Bleu-noir | `#172033` |
-| Valeur positive | <span style="color:#16A34A">■</span> Vert | `#16A34A` |
-| Alerte / erreur | <span style="color:#DC2626">■</span> Rouge | `#DC2626` |
+| Bleu principal | ■ Bleu | `#2563EB` |
+| Bleu foncé | ■ Bleu foncé | `#1E3A8A` |
+| Fond clair | ■ Gris bleuté très clair | `#F8FAFC` |
+| Surface blanche | ■ Blanc | `#FFFFFF` |
+| Texte principal | ■ Bleu-noir | `#172033` |
+| Valeur positive | ■ Vert | `#16A34A` |
+| Alerte / erreur | ■ Rouge | `#DC2626` |
 
 Couleurs complémentaires relevées dans les écrans :
 
@@ -534,8 +536,8 @@ Tables présentes dans la base actuelle :
 | `expense_categories` | Catégories de dépenses réutilisables, y compris les catégories par défaut. |
 | `savings_goals` | Objectifs d'épargne, montant cible, échéance et état de clôture. |
 | `savings_transactions` | Versements, retraits et mouvements associés aux objectifs d'épargne. |
-| `debts_loans` | Dossiers de dettes et de prêts, montants, échéances et clôture/abandon. |
-| `debt_loan_repayments` | Historique des remboursements et paiements reçus. |
+| `debts_loans` | Dossiers de dettes et de prêts, montants, échéances et clôture/abandon. Le type `debt` signifie que l'utilisateur doit de l'argent ; `loan` signifie qu'une somme lui est due. |
+| `debt_loan_repayments` | Historique des remboursements et paiements reçus ; les lignes annulées sont conservées avec leur statut pour garder une trace d'audit. |
 | `monthly_budgets` | Budgets mensuels, stockés dans une table créée par SQL. |
 
 Les clés étrangères et suppressions en cascade doivent être respectées lors des opérations de maintenance et de restauration. La table `monthly_budgets` est créée par SQL dans la stratégie de migration, même si elle n'est pas déclarée comme une table Drift dans l'annotation `@DriftDatabase`.
