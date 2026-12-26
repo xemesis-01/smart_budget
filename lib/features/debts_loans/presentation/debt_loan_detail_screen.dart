@@ -4,6 +4,10 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
 import '../../../core/database/services/wallet_service.dart';
 import '../../../core/notifications/debt_loan_notification_service.dart';
+import '../../../core/security/pin_confirmation.dart';
+import 'debt_loan_form_screen.dart';
+
+enum _DossierAction { edit, abandon, delete }
 
 class DebtLoanDetailScreen extends StatefulWidget {
   final DebtLoanRecord dossier;
@@ -22,6 +26,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
   List<DebtLoanRepaymentRecord> _repayments = [];
   List<WalletBalance> _wallets = [];
   bool _loading = true;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -33,7 +38,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
   Future<void> _load() async {
     try {
       final results = await Future.wait([
-        _service.getDossiers(type: _dossier.type),
+        _service.getDossiers(),
         _service.getRepayments(_dossier.id),
         _walletService.watchWalletsWithBalances().first,
       ]);
@@ -69,6 +74,135 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
   void _message(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _syncReminders() async {
+    try {
+      await DebtLoanNotificationService.instance.syncReminders();
+    } catch (_) {
+      // A notification issue must not affect the saved data.
+    }
+  }
+
+  /// Runs a change once the PIN is validated. Returns true when it succeeded.
+  Future<bool> _runWithPin(
+    Future<void> Function() change, {
+    required String failure,
+  }) async {
+    if (_busy || !mounted) return false;
+    if (!await confirmWithPin(context) || !mounted) return false;
+
+    setState(() => _busy = true);
+    try {
+      await change();
+      await _syncReminders();
+      return true;
+    } catch (error) {
+      _message(error is StateError ? error.message : failure);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String content,
+    required String confirmLabel,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded,
+            color: Color(0xFFDC2626), size: 32),
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(content)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Retour'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> _editDossier() async {
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DebtLoanFormScreen(
+          initialType: _dossier.type,
+          dossier: _dossier,
+          canChangeType: _repayments.isEmpty,
+        ),
+      ),
+    );
+    if (updated != true || !mounted) return;
+    await _load();
+    _message('Dossier modifié.');
+  }
+
+  Future<void> _abandonRemaining() async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _AbandonDialog(
+        remaining: _money(_dossier.remainingAmount),
+      ),
+    );
+    if (reason == null) return;
+
+    final done = await _runWithPin(
+      () => _service.abandonRemaining(dossierId: _dossier.id, reason: reason),
+      failure: 'Impossible d’abandonner ce solde.',
+    );
+    if (!done) return;
+    await _load();
+    _message('Solde abandonné. Le dossier est dans les archives.');
+  }
+
+  Future<void> _deleteDossier() async {
+    final confirmed = await _confirm(
+      title: 'Supprimer ce dossier ?',
+      content: 'Le dossier de « ${_dossier.personName} » et son historique de '
+          'remboursements seront supprimés définitivement. Les mouvements déjà '
+          'enregistrés dans vos portefeuilles seront conservés.',
+      confirmLabel: 'Continuer',
+    );
+    if (!confirmed) return;
+
+    final done = await _runWithPin(
+      () => _service.deleteDossier(_dossier.id),
+      failure: 'Impossible de supprimer ce dossier.',
+    );
+    if (!done || !mounted) return;
+    _message('Dossier supprimé.');
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _cancelRepayment(DebtLoanRepaymentRecord repayment) async {
+    final confirmed = await _confirm(
+      title: 'Annuler ce remboursement ?',
+      content: 'Les ${_money(repayment.amount)} seront de nouveau dus. '
+          '${repayment.walletId == null ? 'Aucun portefeuille ne sera modifié.' : 'Un mouvement inverse sera enregistré dans le portefeuille.'} '
+          'Le remboursement restera visible dans l’historique.',
+      confirmLabel: 'Continuer',
+    );
+    if (!confirmed) return;
+
+    final done = await _runWithPin(
+      () => _service.cancelRepayment(repayment.id),
+      failure: 'Impossible d’annuler ce remboursement.',
+    );
+    if (!done) return;
+    await _load();
+    _message('Remboursement annulé.');
   }
 
   Future<void> _addRepayment() async {
@@ -182,11 +316,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
           walletId: selectedWalletId,
           description: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
         );
-        try {
-          await DebtLoanNotificationService.instance.syncReminders();
-        } catch (_) {
-          // A notification issue must not affect the saved repayment.
-        }
+        await _syncReminders();
         await _load();
         _message('Remboursement enregistré.');
       } catch (error) {
@@ -215,6 +345,34 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
         title: const Text('Détail du dossier', style: TextStyle(fontWeight: FontWeight.w700)),
         backgroundColor: const Color(0xFFF8FAFC),
         elevation: 0,
+        actions: [
+          PopupMenuButton<_DossierAction>(
+            tooltip: 'Actions du dossier',
+            enabled: !_loading && !_busy,
+            onSelected: (action) => switch (action) {
+              _DossierAction.edit => _editDossier(),
+              _DossierAction.abandon => _abandonRemaining(),
+              _DossierAction.delete => _deleteDossier(),
+            },
+            itemBuilder: (_) => [
+              if (_dossier.closedAt == null)
+                const PopupMenuItem(
+                  value: _DossierAction.edit,
+                  child: Text('Modifier le dossier'),
+                ),
+              if (_dossier.closedAt == null && _dossier.remainingAmount > 0)
+                const PopupMenuItem(
+                  value: _DossierAction.abandon,
+                  child: Text('Abandonner le solde'),
+                ),
+              const PopupMenuItem(
+                value: _DossierAction.delete,
+                child: Text('Supprimer le dossier',
+                    style: TextStyle(color: Color(0xFFDC2626))),
+              ),
+            ],
+          ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -246,8 +404,11 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Initial : ${_money(_dossier.initialAmount)}',
-                                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                            Expanded(
+                              child: Text('Initial : ${_money(_dossier.initialAmount)}',
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                            ),
+                            const SizedBox(width: 12),
                             Text(status, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                           ],
                         ),
@@ -279,7 +440,7 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
                   const SizedBox(height: 22),
                   if (_dossier.remainingAmount > 0 && !_dossier.isAbandoned)
                     FilledButton.icon(
-                      onPressed: _addRepayment,
+                      onPressed: _busy ? null : _addRepayment,
                       icon: const Icon(Icons.payments_outlined),
                       label: const Text('Enregistrer un remboursement'),
                       style: FilledButton.styleFrom(
@@ -351,8 +512,79 @@ class _DebtLoanDetailScreenState extends State<DebtLoanDetailScreen> {
         isThreeLine: repayment.description != null || cancelled,
         trailing: cancelled
             ? const Text('Annulé', style: TextStyle(color: Color(0xFF64748B), fontSize: 12))
-            : const Icon(Icons.check_circle, color: Color(0xFF16A34A)),
+            : _dossier.closedAt != null
+                ? const Icon(Icons.check_circle, color: Color(0xFF16A34A))
+                : IconButton(
+                    tooltip: 'Annuler ce remboursement',
+                    onPressed: _busy ? null : () => _cancelRepayment(repayment),
+                    icon: const Icon(Icons.undo_rounded, color: Color(0xFF64748B)),
+                  ),
       ),
+    );
+  }
+}
+
+class _AbandonDialog extends StatefulWidget {
+  final String remaining;
+
+  const _AbandonDialog({required this.remaining});
+
+  @override
+  State<_AbandonDialog> createState() => _AbandonDialogState();
+}
+
+class _AbandonDialogState extends State<_AbandonDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final reason = _controller.text.trim();
+    if (reason.isEmpty) {
+      setState(() => _error = 'Le motif est obligatoire.');
+      return;
+    }
+    Navigator.of(context).pop(reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Abandonner le solde ?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Les ${widget.remaining} restants ne seront plus dus. Cette action '
+              'est définitive et ne modifie aucun portefeuille.',
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _controller,
+              maxLength: 200,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Motif *',
+                errorText: _error,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Retour'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Continuer')),
+      ],
     );
   }
 }

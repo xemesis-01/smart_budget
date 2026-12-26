@@ -182,6 +182,12 @@ class DebtLoanService {
       }
 
       final totals = await _repaymentTotals(id);
+      // Existing wallet movements were recorded in the direction of this type.
+      if (type != dossier.type && totals.active + totals.cancelled > 0) {
+        throw StateError(
+          'Le type ne peut plus être modifié après un remboursement.',
+        );
+      }
       if (initialAmount < totals.active + dossier.abandonedAmount) {
         throw StateError(
           'Le montant initial ne peut pas être inférieur aux remboursements déjà enregistrés.',

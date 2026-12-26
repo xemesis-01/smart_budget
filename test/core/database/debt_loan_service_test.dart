@@ -123,4 +123,67 @@ void main() {
     expect(dossier.repaidAmount, 15000);
     expect(await database.select(database.transactions).get(), isEmpty);
   });
+
+  test('abandonner le solde archive le dossier sans toucher au portefeuille', () async {
+    final walletId = await walletService.createWallet(
+      name: 'Espèces',
+      type: 'cash',
+      initialBalance: 100000,
+    );
+    final dossierId = await debtLoanService.createDossier(
+      personName: 'Amadou',
+      type: 'debt',
+      initialAmount: 50000,
+    );
+    await debtLoanService.addRepayment(
+      dossierId: dossierId,
+      amount: 20000,
+      walletId: walletId,
+    );
+
+    await expectLater(
+      debtLoanService.abandonRemaining(dossierId: dossierId, reason: ' '),
+      throwsArgumentError,
+    );
+    await debtLoanService.abandonRemaining(
+      dossierId: dossierId,
+      reason: 'Accord amiable',
+    );
+
+    final dossier = (await debtLoanService.getDossiers()).single;
+    expect(dossier.status, 'abandoned');
+    expect(dossier.remainingAmount, 0);
+    expect(dossier.abandonedAmount, 30000);
+    expect(dossier.abandonmentReason, 'Accord amiable');
+    expect(await walletBalance(walletId), 80000);
+  });
+
+  test('la modification respecte les remboursements enregistrés', () async {
+    final dossierId = await debtLoanService.createDossier(
+      personName: 'Amadou',
+      type: 'debt',
+      initialAmount: 50000,
+      dueDate: DateTime(2030),
+    );
+    Future<void> update({String type = 'debt', required int amount}) =>
+        debtLoanService.updateDossier(
+          id: dossierId,
+          personName: 'Amadou Traoré',
+          type: type,
+          initialAmount: amount,
+        );
+
+    await update(type: 'loan', amount: 50000);
+    await update(amount: 50000);
+    await debtLoanService.addRepayment(dossierId: dossierId, amount: 20000);
+
+    await expectLater(update(amount: 19999), throwsStateError);
+    await expectLater(update(type: 'loan', amount: 50000), throwsStateError);
+
+    await update(amount: 20000);
+    final dossier = (await debtLoanService.getDossiers()).single;
+    expect(dossier.personName, 'Amadou Traoré');
+    expect(dossier.dueDate, isNull);
+    expect(dossier.status, 'completed');
+  });
 }

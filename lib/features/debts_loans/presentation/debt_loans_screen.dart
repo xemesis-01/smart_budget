@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/debt_loan_service.dart';
+import 'debt_loan_filter.dart';
 import 'debt_loan_form_screen.dart';
 import 'debt_loan_detail_screen.dart';
 
@@ -19,6 +20,8 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
   late Future<void> _loading;
   List<DebtLoanRecord> _debts = [];
   List<DebtLoanRecord> _loans = [];
+  final _searchController = TextEditingController();
+  DebtLoanFilter _filter = DebtLoanFilter.active;
 
   @override
   void initState() {
@@ -30,7 +33,15 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
   @override
   void dispose() {
     _tabs.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _reload() {
+    // A block body: setState must not receive the returned Future.
+    setState(() {
+      _loading = _load();
+    });
   }
 
   Future<void> _load() async {
@@ -73,7 +84,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
         actions: [
           IconButton(
             tooltip: 'Actualiser',
-            onPressed: () => setState(() => _loading = _load()),
+            onPressed: () => _reload(),
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -112,7 +123,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                     const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
                     const SizedBox(height: 12),
                     const Text('Impossible de charger les dossiers.'),
-                    TextButton(onPressed: () => setState(() => _loading = _load()), child: const Text('Réessayer')),
+                    TextButton(onPressed: () => _reload(), child: const Text('Réessayer')),
                   ],
                 ),
               ),
@@ -139,7 +150,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
       ),
     );
     if (created == true && mounted) {
-      setState(() => _loading = _load());
+      _reload();
     }
   }
 
@@ -147,6 +158,11 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
     final activeCount = records.where((r) => r.remainingAmount > 0).length;
     final overdueCount = records.where((r) => r.isOverdue).length;
     final total = _remaining(records);
+    final visible = filterDossiers(
+      records,
+      filter: _filter,
+      query: _searchController.text,
+    );
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -187,16 +203,88 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
                 isDebt ? 'Mes dettes' : 'Mes prêts accordés',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
-              Text('${records.length} dossier(s)', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+              Text('${visible.length} dossier(s)', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
             ],
           ),
           const SizedBox(height: 10),
           if (records.isEmpty)
             _emptyState(isDebt)
-          else
-            ...records.map(_dossierCard),
+          else ...[
+            _searchAndFilters(),
+            const SizedBox(height: 14),
+            if (visible.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 30),
+                child: Text(
+                  'Aucun dossier ne correspond à cette recherche.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF64748B)),
+                ),
+              )
+            else
+              ...visible.map(_dossierCard),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _searchAndFilters() {
+    return Column(
+      children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Rechercher une personne',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Effacer la recherche',
+                    onPressed: () => setState(_searchController.clear),
+                    icon: const Icon(Icons.close),
+                  ),
+            filled: true,
+            fillColor: Colors.white,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFD8E1ED)),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: DebtLoanFilter.values.map((filter) {
+              final selected = _filter == filter;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(filter.label),
+                  selected: selected,
+                  onSelected: (_) => setState(() => _filter = filter),
+                  selectedColor: const Color(0xFF2563EB),
+                  backgroundColor: Colors.white,
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.white : const Color(0xFF172033),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  side: BorderSide(
+                    color: selected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFFD8E1ED),
+                  ),
+                  showCheckmark: false,
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -232,7 +320,7 @@ class _DebtLoansScreenState extends State<DebtLoansScreen>
               builder: (_) => DebtLoanDetailScreen(dossier: record),
             ),
           );
-          if (mounted) setState(() => _loading = _load());
+          if (mounted) _reload();
         },
         child: Padding(
           padding: const EdgeInsets.all(16),

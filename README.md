@@ -207,6 +207,9 @@ Règles fonctionnelles retenues pour le module :
 - La clôture ou l'abandon d'un dossier nécessite un motif et le PIN ; cette action ne doit pas créer de mouvement de portefeuille.
 - Les dossiers terminés ou abandonnés doivent être consultables dans les archives.
 - La recherche doit permettre de retrouver une personne et les filtres doivent distinguer les dossiers en cours, en retard, terminés et abandonnés.
+- Le type d'un dossier (dette ou prêt) ne peut plus être modifié dès qu'un remboursement a été enregistré, même annulé.
+
+La modification, l'annulation d'un remboursement, l'abandon et la suppression sont accessibles depuis le détail d'un dossier ; la recherche et les filtres depuis la liste. Ces parcours sont couverts par des tests automatisés et validés sur le Samsung Galaxy S23.
 
 Rappels et notifications :
 

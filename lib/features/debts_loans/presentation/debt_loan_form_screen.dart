@@ -7,7 +7,18 @@ import '../../../core/notifications/debt_loan_notification_service.dart';
 class DebtLoanFormScreen extends StatefulWidget {
   final String initialType;
 
-  const DebtLoanFormScreen({super.key, required this.initialType});
+  /// When provided, the form edits this dossier instead of creating one.
+  final DebtLoanRecord? dossier;
+
+  /// The type is locked once repayments have been recorded.
+  final bool canChangeType;
+
+  const DebtLoanFormScreen({
+    super.key,
+    required this.initialType,
+    this.dossier,
+    this.canChangeType = true,
+  });
 
   @override
   State<DebtLoanFormScreen> createState() => _DebtLoanFormScreenState();
@@ -28,6 +39,13 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
   void initState() {
     super.initState();
     _type = widget.initialType;
+    final dossier = widget.dossier;
+    if (dossier != null) {
+      _personController.text = dossier.personName;
+      _amountController.text = dossier.initialAmount.toString();
+      _descriptionController.text = dossier.description ?? '';
+      _dueDate = dossier.dueDate;
+    }
   }
 
   @override
@@ -66,17 +84,30 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
     setState(() => _saving = true);
 
     try {
-      await _service.createDossier(
-        personName: _personController.text,
-        type: _type,
-        initialAmount: amount,
-        dueDate: _dueDate,
-        description: _descriptionController.text,
-      );
-      if (_dueDate != null) {
+      final dossier = widget.dossier;
+      if (dossier == null) {
+        await _service.createDossier(
+          personName: _personController.text,
+          type: _type,
+          initialAmount: amount,
+          dueDate: _dueDate,
+          description: _descriptionController.text,
+        );
+      } else {
+        await _service.updateDossier(
+          id: dossier.id,
+          personName: _personController.text,
+          type: _type,
+          initialAmount: amount,
+          dueDate: _dueDate,
+          description: _descriptionController.text,
+        );
+      }
+      // Removing a due date must also remove its reminders.
+      if (_dueDate != null || dossier?.dueDate != null) {
         try {
           await DebtLoanNotificationService.instance.syncReminders(
-            requestPermission: true,
+            requestPermission: _dueDate != null,
           );
         } catch (_) {
           // A notification issue must not undo a saved dossier.
@@ -87,7 +118,11 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Impossible d’enregistrer le dossier : $error')),
+        SnackBar(
+          content: Text(error is StateError
+              ? error.message
+              : 'Impossible d’enregistrer le dossier.'),
+        ),
       );
       setState(() => _saving = false);
     }
@@ -100,7 +135,10 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Nouveau dossier', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          widget.dossier == null ? 'Nouveau dossier' : 'Modifier le dossier',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         backgroundColor: const Color(0xFFF8FAFC),
         elevation: 0,
       ),
@@ -131,16 +169,20 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _type,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                isExpanded: true,
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
                   filled: true,
                   fillColor: Colors.white,
+                  helperText: widget.canChangeType
+                      ? null
+                      : 'Le type ne peut plus changer après un remboursement.',
                 ),
                 items: const [
                   DropdownMenuItem(value: 'debt', child: Text('Dette — je dois rembourser')),
                   DropdownMenuItem(value: 'loan', child: Text('Prêt — je dois recevoir')),
                 ],
-                onChanged: _saving ? null : (value) {
+                onChanged: _saving || !widget.canChangeType ? null : (value) {
                   if (value != null) setState(() => _type = value);
                 },
               ),
@@ -181,6 +223,9 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                   final amount = int.tryParse((value ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
                   if (amount == null || amount <= 0) {
                     return 'Saisis un montant supérieur à zéro.';
+                  }
+                  if (amount < (widget.dossier?.repaidAmount ?? 0)) {
+                    return 'Le montant ne peut pas être inférieur au total déjà remboursé.';
                   }
                   return null;
                 },
@@ -230,7 +275,11 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(_saving ? 'Enregistrement...' : 'Enregistrer le dossier'),
+                label: Text(_saving
+                    ? 'Enregistrement...'
+                    : widget.dossier == null
+                        ? 'Enregistrer le dossier'
+                        : 'Enregistrer les modifications'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                   backgroundColor: const Color(0xFF1E3A8A),
