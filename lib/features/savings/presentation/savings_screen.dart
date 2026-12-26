@@ -190,33 +190,68 @@ class _SavingsScreenState extends State<SavingsScreen> {
   }
 
   Future<void> _deleteGoal(SavingsGoalBalance goal) async {
+    int? selectedWalletId;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(
-          Icons.warning_amber_rounded,
-          color: Color(0xFFDC2626),
-          size: 32,
-        ),
-        title: const Text('Supprimer cet objectif ?'),
-        content: Text(
-          'L’objectif « ${goal.name} » et son historique d’épargne seront supprimés. '
-          'Les mouvements déjà enregistrés dans les portefeuilles seront conservés. '
-          'Cette action est définitive.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          icon: const Icon(
+            Icons.warning_amber_rounded,
+            color: Color(0xFFDC2626),
+            size: 32,
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+          title: const Text('Supprimer cet objectif ?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Il reste ${_money(goal.savedAmount)} dans « ${goal.name} ». '
+                'Souhaites-tu verser ce montant dans un portefeuille avant la suppression ?',
+              ),
+              const SizedBox(height: 14),
+              if (wallets.isNotEmpty)
+                DropdownButtonFormField<int>(
+                  initialValue: selectedWalletId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Portefeuille (facultatif)',
+                    helperText: 'Laisse vide pour ne pas effectuer de versement.',
+                  ),
+                  items: wallets.map((wallet) => DropdownMenuItem(
+                    value: wallet.id,
+                    child: Text('${wallet.name} — ${_money(wallet.balance)}'),
+                  )).toList(),
+                  onChanged: (value) =>
+                      setDialogState(() => selectedWalletId = value),
+                )
+              else
+                const Text(
+                  'Aucun portefeuille disponible. L’objectif sera supprimé sans versement.',
+                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                ),
+              const SizedBox(height: 8),
+              const Text(
+                'L’historique propre à cet objectif sera supprimé. '
+                'Les opérations déjà enregistrées dans les portefeuilles seront conservées.',
+                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuler'),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continuer'),
-          ),
-        ],
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continuer'),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -239,7 +274,10 @@ class _SavingsScreenState extends State<SavingsScreen> {
     if (pinValidated != true || !mounted) return;
 
     try {
-      await savingsService.deleteGoal(goal.id);
+      await savingsService.deleteGoal(
+        goal.id,
+        walletId: selectedWalletId,
+      );
       await _load();
       _message('Objectif supprimé.');
     } catch (error) {
