@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
@@ -12,6 +13,7 @@ class BackupScreen extends StatefulWidget {
 
 class _BackupScreenState extends State<BackupScreen> {
   bool _isBackingUp = false;
+  bool _isRestoring = false;
 
   Future<void> _createManualBackup() async {
     if (_isBackingUp) return;
@@ -45,6 +47,96 @@ class _BackupScreenState extends State<BackupScreen> {
     } finally {
       if (mounted) {
         setState(() => _isBackingUp = false);
+      }
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_isBackingUp || _isRestoring) return;
+
+    setState(() => _isRestoring = true);
+
+    PreparedBackup? preparedBackup;
+
+    try {
+      preparedBackup = await BackupService.prepareRestore();
+
+      if (preparedBackup == null) return;
+      if (!mounted) return;
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Remplacer les données actuelles ?'),
+          content: const Text(
+            'La restauration remplacera les données financières actuellement '
+            'enregistrées sur cet appareil par celles de la sauvegarde choisie. '
+            'Le PIN de sécurité ne sera pas modifié.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continuer'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed != true) return;
+
+      final backupToRestore = preparedBackup;
+      preparedBackup = null;
+
+      await BackupService.restorePreparedBackup(
+        database: appDatabase,
+        backup: backupToRestore,
+      );
+
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: const Text('Restauration terminée'),
+            content: const Text(
+              'Les données ont été restaurées. Smart Budget doit maintenant '
+              'se fermer pour recharger correctement la base de données. '
+              'Rouvrez l’application ensuite.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => SystemNavigator.pop(),
+                child: const Text('Fermer l’application'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Impossible de restaurer cette sauvegarde. '
+            'Les données actuelles ont été protégées.',
+          ),
+        ),
+      );
+    } finally {
+      if (preparedBackup != null) {
+        await BackupService.discardPreparedBackup(preparedBackup);
+      }
+
+      if (mounted) {
+        setState(() => _isRestoring = false);
       }
     }
   }
@@ -140,8 +232,8 @@ class _BackupScreenState extends State<BackupScreen> {
               icon: Icons.restore_rounded,
               title: 'Restaurer une sauvegarde',
               subtitle: 'Récupérer vos données depuis une copie',
-              buttonLabel: 'Restaurer',
-              onTap: () {},
+              buttonLabel: _isRestoring ? 'Vérification...' : 'Restaurer',
+              onTap: _isBackingUp || _isRestoring ? null : _restoreBackup,
             ),
             const SizedBox(height: 24),
             Container(
