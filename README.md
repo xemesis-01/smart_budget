@@ -303,6 +303,8 @@ La sauvegarde doit respecter les choix produit suivants :
 
 Drift garde une connexion ouverte sur une base SQLite partagée par les différents modules. La restauration ferme cette connexion avant le remplacement du fichier et impose la fermeture de l'application pour éviter que des services ou des écrans conservent l'ancienne connexion. Les erreurs d'initialisation des notifications ne doivent jamais empêcher l'application de démarrer.
 
+**Synchronisation du code généré Drift :** le fichier `app_database.g.dart` a été restauré et synchronisé avec les sept tables déclarées dans `@DriftDatabase`. L'analyse statique a ensuite été validée sans erreur. L'avertissement lié à une assertion non nécessaire dans `backup_screen.dart` a également été corrigé. La restauration sur appareil physique reste à tester.
+
 ### 4.2 Exportation
 
 Les formats affichés et décidés sont :
