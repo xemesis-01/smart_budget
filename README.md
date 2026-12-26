@@ -467,6 +467,8 @@ Ces valeurs constituent les repères du design existant ; elles ne doivent pas �
 | Fuseaux horaires | flutter_timezone et timezone |
 | Chemins et fichiers | path et path_provider |
 | Sélection et enregistrement de fichiers | file_picker |
+| Génération de rapports PDF | pdf |
+| Partage et impression PDF natifs | printing |
 | Tests | flutter_test |
 | Génération Drift | drift_dev et build_runner |
 
