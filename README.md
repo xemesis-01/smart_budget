@@ -527,6 +527,8 @@ GoRouter organise cinq branches principales dans une navigation à onglets :
 4. `/savings` — Épargne
 5. `/settings` — Paramètres
 
+Le bouton retour d'Android ferme d'abord la page ou la fenêtre ouverte ; depuis un onglet autre qu'Accueil, il ramène à Accueil ; seul Accueil quitte l'application.
+
 Les écrans secondaires (formulaires, détails, portefeuilles, budget mensuel et dettes/prêts) sont accessibles au-dessus de cette navigation. L'état des onglets doit être préservé lors des changements de section.
 
 ### 8.4 Sécurité du PIN
