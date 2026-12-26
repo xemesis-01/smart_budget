@@ -41,7 +41,7 @@ class BackupService {
           '${now.hour.toString().padLeft(2, '0')}'
           '${now.minute.toString().padLeft(2, '0')}.sqlite';
 
-      return FilePicker.saveFile(
+      return await FilePicker.saveFile(
         dialogTitle: 'Enregistrer la sauvegarde Smart Budget',
         fileName: fileName,
         bytes: bytes,
