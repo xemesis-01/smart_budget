@@ -32,7 +32,7 @@ class _BackupScreenState extends State<BackupScreen> {
           ),
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
