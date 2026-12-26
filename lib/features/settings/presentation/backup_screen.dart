@@ -88,7 +88,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
       if (confirmed != true) return;
 
-      final backupToRestore = preparedBackup!;
+      final backupToRestore = preparedBackup;
       preparedBackup = null;
 
       await BackupService.restorePreparedBackup(
