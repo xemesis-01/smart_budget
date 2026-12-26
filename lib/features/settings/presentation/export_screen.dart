@@ -1,8 +1,44 @@
-
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 
-class ExportScreen extends StatelessWidget {
+import '../../../core/database/app_database.dart';
+import '../../../core/database/services/pdf_export_service.dart';
+
+class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
+
+  @override
+  State<ExportScreen> createState() => _ExportScreenState();
+}
+
+class _ExportScreenState extends State<ExportScreen> {
+  bool _isExportingPdf = false;
+
+  Future<void> _exportPdf() async {
+    if (_isExportingPdf) return;
+
+    setState(() => _isExportingPdf = true);
+    try {
+      final bytes =
+          await PdfExportService.buildTransactionsReport(appDatabase);
+      final now = DateTime.now();
+      final fileName =
+          'smart_budget_rapport_${now.year}-'
+          '${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}.pdf';
+
+      await Printing.sharePdf(bytes: bytes, filename: fileName);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Impossible de générer le rapport PDF.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isExportingPdf = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,16 +68,13 @@ class ExportScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFFBFDBFE),
-                ),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,9 +106,7 @@ class ExportScreen extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
-
             const Text(
               'Format d’exportation',
               style: TextStyle(
@@ -85,45 +116,39 @@ class ExportScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-
             _ExportFormatCard(
               icon: Icons.picture_as_pdf_outlined,
               title: 'Document PDF',
-              subtitle: 'Pour lire ou imprimer un rapport financier',
+              subtitle: _isExportingPdf
+                  ? 'Préparation du rapport...'
+                  : 'Pour lire ou imprimer un rapport financier',
               format: 'PDF',
-              onTap: () {},
+              isLoading: _isExportingPdf,
+              onTap: _exportPdf,
             ),
-
             const SizedBox(height: 14),
-
-            _ExportFormatCard(
+            const _ExportFormatCard(
               icon: Icons.table_chart_outlined,
               title: 'Fichier Excel',
               subtitle: 'Pour analyser vos données dans un tableur',
               format: 'XLSX',
-              onTap: () {},
+              onTap: null,
             ),
-
             const SizedBox(height: 14),
-
-            _ExportFormatCard(
+            const _ExportFormatCard(
               icon: Icons.description_outlined,
               title: 'Fichier CSV',
               subtitle: 'Pour transférer vos transactions',
               format: 'CSV',
-              onTap: () {},
+              onTap: null,
             ),
-
             const SizedBox(height: 24),
-
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFFD8E1ED),
-                ),
+                border: Border.all(color: const Color(0xFFD8E1ED)),
               ),
               child: const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,8 +161,9 @@ class ExportScreen extends StatelessWidget {
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Les fichiers exportés seront enregistrés sur votre appareil. '
-                      'Vous pourrez ensuite les partager ou les déplacer.',
+                      'Le rapport PDF contient toutes les opérations '
+                      'enregistrées. Vous pourrez ensuite le partager ou '
+                      'l’enregistrer depuis votre appareil.',
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
@@ -160,7 +186,8 @@ class _ExportFormatCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String format;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool isLoading;
 
   const _ExportFormatCard({
     required this.icon,
@@ -168,6 +195,7 @@ class _ExportFormatCard extends StatelessWidget {
     required this.subtitle,
     required this.format,
     required this.onTap,
+    this.isLoading = false,
   });
 
   @override
@@ -180,9 +208,7 @@ class _ExportFormatCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: const Color(0xFFD8E1ED),
-          ),
+          border: Border.all(color: const Color(0xFFD8E1ED)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.025),
@@ -230,24 +256,31 @@ class _ExportFormatCard extends StatelessWidget {
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                format,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF2563EB),
+            if (isLoading)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  format,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2563EB),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
