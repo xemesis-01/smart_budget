@@ -800,6 +800,17 @@ class $ExpenseCategoriesTable extends ExpenseCategories
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _monthlyLimitMeta = const VerificationMeta(
+    'monthlyLimit',
+  );
+  @override
+  late final GeneratedColumn<int> monthlyLimit = GeneratedColumn<int>(
+    'monthly_limit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -813,7 +824,13 @@ class $ExpenseCategoriesTable extends ExpenseCategories
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, isDefault, createdAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    isDefault,
+    monthlyLimit,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -843,6 +860,15 @@ class $ExpenseCategoriesTable extends ExpenseCategories
         isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
       );
     }
+    if (data.containsKey('monthly_limit')) {
+      context.handle(
+        _monthlyLimitMeta,
+        monthlyLimit.isAcceptableOrUnknown(
+          data['monthly_limit']!,
+          _monthlyLimitMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -870,6 +896,10 @@ class $ExpenseCategoriesTable extends ExpenseCategories
         DriftSqlType.bool,
         data['${effectivePrefix}is_default'],
       )!,
+      monthlyLimit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_limit'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -887,11 +917,15 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
   final int id;
   final String name;
   final bool isDefault;
+
+  /// Monthly spending limit in FCFA. Null means no limit.
+  final int? monthlyLimit;
   final DateTime createdAt;
   const ExpenseCategory({
     required this.id,
     required this.name,
     required this.isDefault,
+    this.monthlyLimit,
     required this.createdAt,
   });
   @override
@@ -900,6 +934,9 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['is_default'] = Variable<bool>(isDefault);
+    if (!nullToAbsent || monthlyLimit != null) {
+      map['monthly_limit'] = Variable<int>(monthlyLimit);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -909,6 +946,9 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
       id: Value(id),
       name: Value(name),
       isDefault: Value(isDefault),
+      monthlyLimit: monthlyLimit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyLimit),
       createdAt: Value(createdAt),
     );
   }
@@ -922,6 +962,7 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
+      monthlyLimit: serializer.fromJson<int?>(json['monthlyLimit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -932,6 +973,7 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'isDefault': serializer.toJson<bool>(isDefault),
+      'monthlyLimit': serializer.toJson<int?>(monthlyLimit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -940,11 +982,13 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
     int? id,
     String? name,
     bool? isDefault,
+    Value<int?> monthlyLimit = const Value.absent(),
     DateTime? createdAt,
   }) => ExpenseCategory(
     id: id ?? this.id,
     name: name ?? this.name,
     isDefault: isDefault ?? this.isDefault,
+    monthlyLimit: monthlyLimit.present ? monthlyLimit.value : this.monthlyLimit,
     createdAt: createdAt ?? this.createdAt,
   );
   ExpenseCategory copyWithCompanion(ExpenseCategoriesCompanion data) {
@@ -952,6 +996,9 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      monthlyLimit: data.monthlyLimit.present
+          ? data.monthlyLimit.value
+          : this.monthlyLimit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -962,13 +1009,14 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
+          ..write('monthlyLimit: $monthlyLimit, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, isDefault, createdAt);
+  int get hashCode => Object.hash(id, name, isDefault, monthlyLimit, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -976,6 +1024,7 @@ class ExpenseCategory extends DataClass implements Insertable<ExpenseCategory> {
           other.id == this.id &&
           other.name == this.name &&
           other.isDefault == this.isDefault &&
+          other.monthlyLimit == this.monthlyLimit &&
           other.createdAt == this.createdAt);
 }
 
@@ -983,29 +1032,34 @@ class ExpenseCategoriesCompanion extends UpdateCompanion<ExpenseCategory> {
   final Value<int> id;
   final Value<String> name;
   final Value<bool> isDefault;
+  final Value<int?> monthlyLimit;
   final Value<DateTime> createdAt;
   const ExpenseCategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.isDefault = const Value.absent(),
+    this.monthlyLimit = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   ExpenseCategoriesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.isDefault = const Value.absent(),
+    this.monthlyLimit = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<ExpenseCategory> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<bool>? isDefault,
+    Expression<int>? monthlyLimit,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (isDefault != null) 'is_default': isDefault,
+      if (monthlyLimit != null) 'monthly_limit': monthlyLimit,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1014,12 +1068,14 @@ class ExpenseCategoriesCompanion extends UpdateCompanion<ExpenseCategory> {
     Value<int>? id,
     Value<String>? name,
     Value<bool>? isDefault,
+    Value<int?>? monthlyLimit,
     Value<DateTime>? createdAt,
   }) {
     return ExpenseCategoriesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       isDefault: isDefault ?? this.isDefault,
+      monthlyLimit: monthlyLimit ?? this.monthlyLimit,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1036,6 +1092,9 @@ class ExpenseCategoriesCompanion extends UpdateCompanion<ExpenseCategory> {
     if (isDefault.present) {
       map['is_default'] = Variable<bool>(isDefault.value);
     }
+    if (monthlyLimit.present) {
+      map['monthly_limit'] = Variable<int>(monthlyLimit.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1048,6 +1107,7 @@ class ExpenseCategoriesCompanion extends UpdateCompanion<ExpenseCategory> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
+          ..write('monthlyLimit: $monthlyLimit, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3202,6 +3262,214 @@ class DebtLoanRepaymentsCompanion extends UpdateCompanion<DebtLoanRepayment> {
   }
 }
 
+class $AppSettingsTable extends AppSettings
+    with TableInfo<$AppSettingsTable, AppSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppSetting(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $AppSettingsTable createAlias(String alias) {
+    return $AppSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class AppSetting extends DataClass implements Insertable<AppSetting> {
+  final String key;
+  final String value;
+  const AppSetting({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppSetting(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppSetting copyWith({String? key, String? value}) =>
+      AppSetting(key: key ?? this.key, value: value ?? this.value);
+  AppSetting copyWithCompanion(AppSettingsCompanion data) {
+    return AppSetting(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSetting(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppSetting &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppSetting> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3215,6 +3483,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DebtsLoansTable debtsLoans = $DebtsLoansTable(this);
   late final $DebtLoanRepaymentsTable debtLoanRepayments =
       $DebtLoanRepaymentsTable(this);
+  late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3227,6 +3496,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     savingsTransactions,
     debtsLoans,
     debtLoanRepayments,
+    appSettings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4101,6 +4371,7 @@ typedef $$ExpenseCategoriesTableCreateCompanionBuilder =
       Value<int> id,
       required String name,
       Value<bool> isDefault,
+      Value<int?> monthlyLimit,
       Value<DateTime> createdAt,
     });
 typedef $$ExpenseCategoriesTableUpdateCompanionBuilder =
@@ -4108,6 +4379,7 @@ typedef $$ExpenseCategoriesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> name,
       Value<bool> isDefault,
+      Value<int?> monthlyLimit,
       Value<DateTime> createdAt,
     });
 
@@ -4132,6 +4404,11 @@ class $$ExpenseCategoriesTableFilterComposer
 
   ColumnFilters<bool> get isDefault => $composableBuilder(
     column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthlyLimit => $composableBuilder(
+    column: $table.monthlyLimit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4165,6 +4442,11 @@ class $$ExpenseCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get monthlyLimit => $composableBuilder(
+    column: $table.monthlyLimit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4188,6 +4470,11 @@ class $$ExpenseCategoriesTableAnnotationComposer
 
   GeneratedColumn<bool> get isDefault =>
       $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<int> get monthlyLimit => $composableBuilder(
+    column: $table.monthlyLimit,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4236,11 +4523,13 @@ class $$ExpenseCategoriesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
+                Value<int?> monthlyLimit = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ExpenseCategoriesCompanion(
                 id: id,
                 name: name,
                 isDefault: isDefault,
+                monthlyLimit: monthlyLimit,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -4248,11 +4537,13 @@ class $$ExpenseCategoriesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 Value<bool> isDefault = const Value.absent(),
+                Value<int?> monthlyLimit = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ExpenseCategoriesCompanion.insert(
                 id: id,
                 name: name,
                 isDefault: isDefault,
+                monthlyLimit: monthlyLimit,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -6174,6 +6465,153 @@ typedef $$DebtLoanRepaymentsTableProcessedTableManager =
         bool cancellationTransactionId,
       })
     >;
+typedef $$AppSettingsTableCreateCompanionBuilder =
+    AppSettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$AppSettingsTableUpdateCompanionBuilder =
+    AppSettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$AppSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppSettingsTable,
+          AppSetting,
+          $$AppSettingsTableFilterComposer,
+          $$AppSettingsTableOrderingComposer,
+          $$AppSettingsTableAnnotationComposer,
+          $$AppSettingsTableCreateCompanionBuilder,
+          $$AppSettingsTableUpdateCompanionBuilder,
+          (
+            AppSetting,
+            BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+          ),
+          AppSetting,
+          PrefetchHooks Function()
+        > {
+  $$AppSettingsTableTableManager(_$AppDatabase db, $AppSettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppSettingsTable,
+      AppSetting,
+      $$AppSettingsTableFilterComposer,
+      $$AppSettingsTableOrderingComposer,
+      $$AppSettingsTableAnnotationComposer,
+      $$AppSettingsTableCreateCompanionBuilder,
+      $$AppSettingsTableUpdateCompanionBuilder,
+      (
+        AppSetting,
+        BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+      ),
+      AppSetting,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6192,4 +6630,6 @@ class $AppDatabaseManager {
       $$DebtsLoansTableTableManager(_db, _db.debtsLoans);
   $$DebtLoanRepaymentsTableTableManager get debtLoanRepayments =>
       $$DebtLoanRepaymentsTableTableManager(_db, _db.debtLoanRepayments);
+  $$AppSettingsTableTableManager get appSettings =>
+      $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

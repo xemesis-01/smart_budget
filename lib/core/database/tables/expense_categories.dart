@@ -8,6 +8,9 @@ class ExpenseCategories extends Table {
   BoolColumn get isDefault =>
       boolean().withDefault(const Constant(false))();
 
+  /// Monthly spending limit in FCFA. Null means no limit.
+  IntColumn get monthlyLimit => integer().nullable()();
+
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
 }

@@ -279,6 +279,7 @@ class BackupService {
         'debts_loans',
         'debt_loan_repayments',
         'monthly_budgets',
+        'app_settings',
       };
 
       if (!tableNames.containsAll(requiredTables)) {

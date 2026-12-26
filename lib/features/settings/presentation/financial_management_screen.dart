@@ -1,7 +1,11 @@
 
 import 'package:material_ui/material_ui.dart';
-import 'wallets_screen.dart';
+import 'budget_renewal_screen.dart';
+import 'categories_screen.dart';
+import 'category_limits_screen.dart';
 import 'monthly_budget_screen.dart';
+import 'wallets_screen.dart';
+
 class FinancialManagementScreen extends StatelessWidget {
   const FinancialManagementScreen({super.key});
 
@@ -54,7 +58,9 @@ class FinancialManagementScreen extends StatelessWidget {
               icon: Icons.category_outlined,
               title: 'Catégories',
               subtitle: 'Personnalisez vos catégories de dépenses',
-              onTap: () {},
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesScreen()));
+              },
             ),
 
             const SizedBox(height: 14),
@@ -74,7 +80,9 @@ class FinancialManagementScreen extends StatelessWidget {
               icon: Icons.speed_rounded,
               title: 'Limites par catégorie',
               subtitle: 'Fixez un plafond pour chaque catégorie',
-              onTap: () {},
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoryLimitsScreen()));
+              },
             ),
 
             const SizedBox(height: 14),
@@ -83,7 +91,9 @@ class FinancialManagementScreen extends StatelessWidget {
               icon: Icons.event_repeat_rounded,
               title: 'Renouvellement du budget',
               subtitle: 'Configurez le renouvellement mensuel',
-              onTap: () {},
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetRenewalScreen()));
+              },
             ),
           ],
         ),

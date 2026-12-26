@@ -50,30 +50,33 @@ class ExpenseCategoryService {
         );
   }
 
-  Future<int> addCategory(String name) async {
+  /// Returns the cleaned name, or throws if it is invalid or already used by
+  /// another category than [exceptId].
+  Future<String> _validatedName(String name, {int? exceptId}) async {
     final normalizedName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
 
     if (normalizedName.isEmpty) {
-      throw ArgumentError.value(name, 'name', 'Le nom est obligatoire.');
+      throw StateError('Le nom est obligatoire.');
     }
     if (normalizedName.length > 50) {
-      throw ArgumentError.value(
-        name,
-        'name',
-        'Le nom ne doit pas dépasser 50 caractères.',
-      );
+      throw StateError('Le nom ne doit pas dépasser 50 caractères.');
     }
 
     final existingCategories =
         await database.select(database.expenseCategories).get();
     final alreadyExists = existingCategories.any(
       (category) =>
+          category.id != exceptId &&
           category.name.toLowerCase() == normalizedName.toLowerCase(),
     );
-
     if (alreadyExists) {
       throw StateError('Cette catégorie existe déjà.');
     }
+    return normalizedName;
+  }
+
+  Future<int> addCategory(String name) async {
+    final normalizedName = await _validatedName(name);
 
     return database.into(database.expenseCategories).insert(
           ExpenseCategoriesCompanion.insert(
@@ -81,6 +84,29 @@ class ExpenseCategoryService {
             isDefault: const Value(false),
           ),
         );
+  }
+
+  /// Renames the category and its past expenses, so statistics and limits
+  /// keep treating them as a single category.
+  Future<void> renameCategory(int categoryId, String name) async {
+    await database.transaction(() async {
+      final category = await (database.select(database.expenseCategories)
+            ..where((item) => item.id.equals(categoryId)))
+          .getSingleOrNull();
+      if (category == null) throw StateError('Catégorie introuvable.');
+
+      final newName = await _validatedName(name, exceptId: categoryId);
+      if (newName == category.name) return;
+
+      await (database.update(database.expenseCategories)
+            ..where((item) => item.id.equals(categoryId)))
+          .write(ExpenseCategoriesCompanion(name: Value(newName)));
+      await (database.update(database.transactions)
+            ..where((item) =>
+                item.category.equals(category.name) &
+                item.type.equals('expense')))
+          .write(TransactionsCompanion(category: Value(newName)));
+    });
   }
 
   Future<void> deleteCategory(int categoryId) async {

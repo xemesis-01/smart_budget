@@ -264,7 +264,7 @@ Les écrans et leur présentation sont déjà en place. Le principe retenu est d
 **Gestion financière**
 - Accès aux portefeuilles.
 - Accès au budget mensuel.
-- Entrées d'interface prévues pour les catégories, les limites par catégorie et le renouvellement du budget.
+- Gestion des catégories, plafonds mensuels par catégorie et choix du renouvellement du budget.
 
 ---
 
@@ -280,9 +280,9 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 | Export PDF | Génération d'un rapport PDF multipage avec les opérations, les portefeuilles, les totaux de revenus et de dépenses ; partage ou enregistrement via le sélecteur natif Android. Validation sur appareil à effectuer. |
 | Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
 | Export CSV | Écran présent ; génération et enregistrement du fichier à implémenter. |
-| Gestion des catégories depuis Paramètres | Entrée visible ; écran de gestion complet à relier. |
-| Limites par catégorie | Entrée visible ; règles et suivi des plafonds à implémenter. |
-| Renouvellement du budget | Entrée visible ; configuration à implémenter. |
+| Gestion des catégories depuis Paramètres | Ajout, renommage et suppression. Renommer met aussi à jour les dépenses passées ; supprimer conserve leur nom. Les catégories par défaut ne peuvent pas être supprimées. Validé sur le Samsung Galaxy S23. |
+| Limites par catégorie | Plafond mensuel facultatif par catégorie, avec suivi du mois. Un dépassement déclenche un avertissement dans le formulaire de dépense, sans bloquer l'enregistrement. Validé sur le Samsung Galaxy S23. |
+| Renouvellement du budget | Choix entre reconduire le même montant (par défaut) et repartir à 0 chaque mois. Le budget du mois en cours est conservé lors du changement. Validé sur le Samsung Galaxy S23. |
 | Préférences persistantes | Vérifier et finaliser l'enregistrement du thème, de la langue et des préférences de notification. |
 | Biométrie et délai de verrouillage | Contrôles visibles ; fonctionnement réel et persistance à finaliser si conservés dans le périmètre V1. |
 | Conditions, confidentialité et assistance | Entrées visibles dans À propos ; destinations et contenus à définir/relier. |
@@ -537,7 +537,7 @@ Le PIN n'est pas enregistré en clair. La politique V1 ne comporte pas de compte
 - Fichier SQLite : `smart_budget.sqlite`.
 - Emplacement : répertoire documents privé de l'application.
 - Connexion : Drift `LazyDatabase` et `NativeDatabase.createInBackground`.
-- Version de schéma actuelle dans la branche documentée : **6**.
+- Version de schéma actuelle dans la branche documentée : **7**.
 - L'instance `appDatabase` est un singleton partagé.
 
 ---
@@ -556,6 +556,7 @@ Tables présentes dans la base actuelle :
 | `debts_loans` | Dossiers de dettes et de prêts, montants, échéances et clôture/abandon. Le type `debt` signifie que l'utilisateur doit de l'argent ; `loan` signifie qu'une somme lui est due. |
 | `debt_loan_repayments` | Historique des remboursements et paiements reçus ; les lignes annulées sont conservées avec leur statut pour garder une trace d'audit. |
 | `monthly_budgets` | Budgets mensuels, stockés dans une table créée par SQL. |
+| `app_settings` | Réglages liés aux données financières et inclus dans les sauvegardes, comme le renouvellement du budget. |
 
 Les clés étrangères sont activées à chaque ouverture de la base, et les mouvements d'épargne orphelins laissés par d'anciennes suppressions d'objectifs sont alors nettoyés. Les clés étrangères et suppressions en cascade doivent être respectées lors des opérations de maintenance et de restauration. La table `monthly_budgets` est créée par SQL dans la stratégie de migration, même si elle n'est pas déclarée comme une table Drift dans l'annotation `@DriftDatabase`.
 

@@ -103,6 +103,11 @@ void main() {
 
     tearDown(() => directory.deleteSync(recursive: true));
 
+    const undoSchema7 = [
+      'ALTER TABLE expense_categories DROP COLUMN monthly_limit',
+      'DROP TABLE app_settings',
+    ];
+
     /// Creates a backup with one wallet, then applies [statements] to it.
     Future<void> createBackup(List<String> statements) async {
       final database = AppDatabase.forTesting(NativeDatabase(file));
@@ -140,9 +145,18 @@ void main() {
       await expectUsable();
     });
 
+    test('une sauvegarde du schéma 6 est migrée', () async {
+      await createBackup([...undoSchema7, 'PRAGMA user_version = 6']);
+
+      await BackupService.validateAndUpgradeDatabase(file);
+
+      await expectUsable();
+    });
+
     test('une sauvegarde du schéma 5 est migrée', () async {
       await createBackup([
         'ALTER TABLE savings_goals DROP COLUMN closed_at',
+        ...undoSchema7,
         'PRAGMA user_version = 5',
       ]);
 
@@ -159,6 +173,7 @@ void main() {
         'DROP TABLE savings_goals',
         'DROP TABLE monthly_budgets',
         'DROP TABLE expense_categories',
+        'DROP TABLE app_settings',
         'ALTER TABLE transactions DROP COLUMN category',
         'PRAGMA user_version = 1',
       ]);

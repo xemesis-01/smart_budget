@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,8 @@ import 'package:smart_budget/core/database/services/debt_loan_service.dart';
 import 'package:smart_budget/core/security/pin_service.dart';
 import 'package:smart_budget/features/debts_loans/presentation/debt_loan_filter.dart';
 import 'package:smart_budget/features/debts_loans/presentation/debt_loans_screen.dart';
+
+import '../../support/flow_helpers.dart';
 
 /// Real PIN logic with a cheap hash, so the flow stays quick to run.
 class _FastCryptography extends DartCryptography {
@@ -32,12 +33,7 @@ void main() {
 
   setUpAll(() async {
     Cryptography.instance = _FastCryptography();
-    directory = Directory.systemTemp.createTempSync('smart_budget_flow');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (_) async => directory.path,
-    );
+    directory = useTemporaryDatabase();
     FlutterSecureStorage.setMockInitialValues({});
     await PinService().savePin('1234');
   });
@@ -46,29 +42,6 @@ void main() {
     await appDatabase.close();
     directory.deleteSync(recursive: true);
   });
-
-  /// Lets the background database answer until [finder] matches.
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(finder, findsWidgets);
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-
-  Future<void> tapOn(WidgetTester tester, Finder finder) async {
-    await tester.ensureVisible(finder);
-    await tester.pump();
-    await tester.tap(finder);
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
 
   Future<void> enterPin(WidgetTester tester) async {
     await waitFor(tester, find.textContaining('Saisissez votre code PIN'));

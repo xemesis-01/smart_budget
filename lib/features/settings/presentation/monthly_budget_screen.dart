@@ -14,6 +14,7 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
   final _service = MonthlyBudgetService(appDatabase);
+  BudgetRenewalMode _renewalMode = BudgetRenewalMode.carryOver;
   bool _loading = true;
   bool _saving = false;
 
@@ -25,9 +26,13 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
 
   Future<void> _load() async {
     final summary = await _service.loadSummary();
+    final renewalMode = await _service.getRenewalMode();
     if (!mounted) return;
     _amountController.text = summary.budget == 0 ? '' : summary.budget.toString();
-    setState(() => _loading = false);
+    setState(() {
+      _renewalMode = renewalMode;
+      _loading = false;
+    });
   }
 
   Future<void> _save() async {
@@ -124,9 +129,11 @@ class _MonthlyBudgetScreenState extends State<MonthlyBudgetScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
-                      'Le montant sera automatiquement reconduit au début du mois suivant. Vous pourrez le modifier à tout moment.',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    Text(
+                      _renewalMode == BudgetRenewalMode.carryOver
+                          ? 'Le montant sera automatiquement reconduit au début du mois suivant. Vous pourrez le modifier à tout moment.'
+                          : 'Le budget repartira à 0 au début du mois suivant. Vous pourrez le modifier à tout moment.',
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                     ),
                   ],
                 ),

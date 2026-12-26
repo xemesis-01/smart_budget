@@ -14,7 +14,17 @@ class MonthlyBudgetSummary {
   double get progress => budget <= 0 ? 0 : (spent / budget).clamp(0.0, 1.0);
 }
 
+enum BudgetRenewalMode {
+  /// The last defined budget applies to the following months.
+  carryOver,
+
+  /// Each month starts at 0 until a budget is defined.
+  reset,
+}
+
 class MonthlyBudgetService {
+  static const _renewalKey = 'budget_renewal_mode';
+
   final AppDatabase database;
 
   MonthlyBudgetService(this.database);
@@ -24,6 +34,30 @@ class MonthlyBudgetService {
 
   String _monthKey(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}';
+
+  Future<BudgetRenewalMode> getRenewalMode() async {
+    final row = await (database.select(database.appSettings)
+          ..where((setting) => setting.key.equals(_renewalKey)))
+        .getSingleOrNull();
+    return row?.value == BudgetRenewalMode.reset.name
+        ? BudgetRenewalMode.reset
+        : BudgetRenewalMode.carryOver;
+  }
+
+  /// Changes how the next months start. The current budget is kept.
+  Future<void> setRenewalMode(BudgetRenewalMode mode, {DateTime? now}) async {
+    await database.transaction(() async {
+      // A carried over budget has no row of its own: store it first, or
+      // switching to reset would also clear the current month.
+      final current = await loadSummary(now: now);
+      if (current.budget > 0) await saveBudget(current.budget, now: now);
+
+      await database.into(database.appSettings).insertOnConflictUpdate(
+            AppSettingsCompanion.insert(key: _renewalKey, value: mode.name),
+          );
+    });
+    await loadSummary(now: now);
+  }
 
   Future<MonthlyBudgetSummary> loadSummary({DateTime? now}) async {
     final current = now ?? DateTime.now();
@@ -39,6 +73,8 @@ class MonthlyBudgetService {
     int budget;
     if (budgetRows.isNotEmpty) {
       budget = budgetRows.first.read<int>('amount');
+    } else if (await getRenewalMode() == BudgetRenewalMode.reset) {
+      budget = 0;
     } else {
       final previousRows = await database.customSelect(
         'SELECT amount FROM monthly_budgets WHERE month_key < ? ORDER BY month_key DESC LIMIT 1',

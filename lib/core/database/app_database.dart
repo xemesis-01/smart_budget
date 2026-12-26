@@ -12,6 +12,7 @@ import 'tables/savings_goals.dart';
 import 'tables/savings_transactions.dart';
 import 'tables/debts_loans.dart';
 import 'tables/debt_loan_repayments.dart';
+import 'tables/app_settings.dart';
 
 part 'app_database.g.dart';
 
@@ -24,6 +25,7 @@ part 'app_database.g.dart';
     SavingsTransactions,
     DebtsLoans,
     DebtLoanRepayments,
+    AppSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -33,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   static const List<String> _defaultExpenseCategories = [
     'Alimentation',
@@ -94,6 +96,16 @@ class AppDatabase extends _$AppDatabase {
           // includes this column.
           if (from >= 2 && from < 6) {
             await m.addColumn(savingsGoals, savingsGoals.closedAt);
+          }
+          if (from < 7) {
+            // Before v5, createTable above already includes this column.
+            if (from >= 5) {
+              await m.addColumn(
+                expenseCategories,
+                expenseCategories.monthlyLimit,
+              );
+            }
+            await m.createTable(appSettings);
           }
         },
         beforeOpen: (details) async {

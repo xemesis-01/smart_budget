@@ -3,9 +3,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/database/services/category_limit_service.dart';
 import '../../../core/database/services/expense_category_service.dart';
 import '../../../core/database/services/transaction_service.dart';
 import '../../../core/database/services/wallet_service.dart';
+import '../../../core/utils/money_format.dart';
+import 'category_limit_notice.dart';
+import 'category_name_dialog.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   const ExpenseFormScreen({super.key});
@@ -21,6 +25,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _walletService = WalletService(appDatabase);
   final _transactionService = TransactionService(appDatabase);
   final _categoryService = ExpenseCategoryService(appDatabase);
+  final _limitService = CategoryLimitService(appDatabase);
 
   int? _selectedWalletId;
   String? _selectedCategoryName;
@@ -59,7 +64,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Future<void> _addCategory() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const _NewCategoryDialog(),
+      builder: (_) => const CategoryNameDialog(),
     );
 
     if (name == null || name.trim().isEmpty || !mounted) return;
@@ -85,6 +90,17 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     }
   }
 
+  Future<int> _exceededLimit(String category) async {
+    try {
+      final status =
+          await _limitService.watchStatus(category, _selectedDate).first;
+      return status?.exceeded ?? 0;
+    } catch (_) {
+      // The expense is already saved: a failed check must not report an error.
+      return 0;
+    }
+  }
+
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -106,9 +122,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         date: _selectedDate,
       );
 
+      final exceeded = await _exceededLimit(category);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dépense enregistrée avec succès.')),
+        SnackBar(
+          content: Text(exceeded > 0
+              ? 'Dépense enregistrée. Plafond « $category » dépassé de ${formatFcfa(exceeded)}.'
+              : 'Dépense enregistrée avec succès.'),
+        ),
       );
       context.pop();
     } catch (_) {
@@ -295,6 +316,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                               ? 'Choisis une catégorie.'
                               : null,
                         ),
+                        if (_selectedCategoryName != null)
+                          CategoryLimitNotice(
+                            category: _selectedCategoryName!,
+                            month: _selectedDate,
+                            amountController: _amountController,
+                          ),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
@@ -314,6 +341,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                         const SizedBox(height: 8),
                         DropdownButtonFormField<int>(
                           initialValue: _selectedWalletId,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             border: OutlineInputBorder(),
                           ),
@@ -394,56 +422,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           },
         ),
       ),
-    );
-  }
-}
-
-
-class _NewCategoryDialog extends StatefulWidget {
-  const _NewCategoryDialog();
-
-  @override
-  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
-}
-
-class _NewCategoryDialogState extends State<_NewCategoryDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    Navigator.of(context).pop(_controller.text.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Nouvelle catégorie'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 50,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          labelText: 'Nom de la catégorie',
-          hintText: 'Ex. : Animaux, Cadeaux...',
-        ),
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: const Text('Ajouter'),
-        ),
-      ],
     );
   }
 }
