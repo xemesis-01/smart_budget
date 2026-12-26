@@ -273,7 +273,7 @@ Les écrans correspondants existent, mais certaines actions ne sont pas encore r
 |---|---|
 | Sauvegarde manuelle | Fonctionnelle et validée sur le Samsung Galaxy S23 : copie cohérente de la base SQLite via `VACUUM INTO`, puis enregistrement du fichier `.sqlite` à l'emplacement choisi. |
 | Restauration | Fonctionnelle et validée sur le Samsung Galaxy S23 : sélection d'un fichier SQLite, validation de son intégrité, de son schéma et de ses relations, confirmation, remplacement réversible de la base et fermeture de l'application. Le PIN reste inchangé. |
-| Sauvegarde automatique hebdomadaire | Après déverrouillage du PIN, une copie SQLite locale est créée si la dernière sauvegarde hebdomadaire réussie remonte à au moins 7 jours. Les quatre copies automatiques les plus récentes sont conservées dans le stockage privé de l'application ; les sauvegardes manuelles ne sont jamais supprimées. |
+| Sauvegarde automatique hebdomadaire | Après déverrouillage du PIN, une copie SQLite locale est créée si la dernière sauvegarde hebdomadaire réussie remonte à au moins 7 jours. Les quatre copies automatiques les plus récentes sont conservées dans le stockage privé de l'application ; les sauvegardes manuelles ne sont jamais supprimées. L'écran Sauvegarde et restauration affiche la date et l'heure de la dernière copie automatique détectée, ou indique qu'aucune copie n'est disponible. |
 | Export PDF | Écran présent ; génération et enregistrement du PDF à implémenter. |
 | Export Excel (XLSX) | Écran présent ; génération et enregistrement du fichier à implémenter. |
 | Export CSV | Écran présent ; génération et enregistrement du fichier à implémenter. |
@@ -292,6 +292,7 @@ La sauvegarde doit respecter les choix produit suivants :
 - Sauvegarde manuelle déclenchée par l'utilisateur ; une première implémentation utilise `VACUUM INTO` pour produire une copie SQLite cohérente, puis `file_picker` pour laisser l'utilisateur choisir le nom et l'emplacement du fichier `.sqlite`.
 - Sauvegarde automatique chaque semaine, vérifiée après le déverrouillage du PIN et exécutée à l'ouverture de l'application lorsqu'une sauvegarde hebdomadaire est due. La date de la dernière sauvegarde réussie est conservée dans un petit fichier privé ; une copie SQLite est créée avec `VACUUM INTO`.
 - Les sauvegardes automatiques sont conservées dans le sous-dossier privé `weekly_backups` du répertoire documents de l'application. Seules les quatre plus récentes sont conservées ; les fichiers de sauvegarde manuelle choisis par l'utilisateur ne sont jamais touchés.
+- L'écran Sauvegarde et restauration lit la date de la dernière sauvegarde réussie depuis le marqueur privé et vérifie qu'au moins un fichier de sauvegarde automatique non vide est présent avant d'afficher cette date. En cas d'absence ou d'erreur de lecture, un état explicite est affiché.
 - Une erreur de sauvegarde automatique n'empêche jamais l'ouverture ni l'utilisation de l'application.
 - Restauration à partir d'un fichier de sauvegarde sélectionné par l'utilisateur.
 - La restauration doit protéger la cohérence de la base et demander une confirmation avant de remplacer les données courantes.
