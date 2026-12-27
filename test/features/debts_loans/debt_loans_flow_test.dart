@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_budget/core/database/app_database.dart';
 import 'package:smart_budget/core/database/services/debt_loan_service.dart';
-import 'package:smart_budget/core/security/pin_service.dart';
-import 'package:smart_budget/features/debts_loans/presentation/debt_loan_filter.dart';
-import 'package:smart_budget/features/debts_loans/presentation/debt_loans_screen.dart';
+import 'package:smart_budget/features/security/pin_service.dart';
+import 'package:smart_budget/features/debts_loans/debt_loan_filter.dart';
+import 'package:smart_budget/features/debts_loans/debt_loans_screen.dart';
 
 import '../../support/fast_cryptography.dart';
 import '../../support/flow_helpers.dart';

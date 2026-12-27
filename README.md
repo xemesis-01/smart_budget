@@ -489,33 +489,38 @@ Riverpod est présent dans les dépendances du projet ; les écrans et services 
 
 ```text
 lib/
-├── app/
-│   ├── app.dart
-│   ├── router/
-│   │   └── app_router.dart
-│   └── theme/
-│       ├── app_colors.dart
-│       ├── app_text_styles.dart
-│       └── app_theme.dart
-├── core/
+├── main.dart
+├── app/                    application, routeur et thème
+├── core/                   code sans écran, n'importe jamais features/
 │   ├── database/
 │   │   ├── app_database.dart
-│   │   ├── app_database.g.dart
 │   │   ├── tables/
 │   │   └── services/
 │   ├── notifications/
 │   ├── preferences/
-│   └── security/
+│   └── utils/              formats, saisie des montants, classeurs Excel
+├── shared/
+│   └── widgets/            widgets utilisés par plusieurs fonctionnalités
 └── features/
-    ├── activities/
-    ├── debts_loans/
-    ├── home/
-    ├── savings/
-    ├── settings/
-    └── statistics/
+    ├── home/               accueil et ses cartes
+    ├── activities/         historique, formulaires de dépense et de revenu
+    ├── statistics/         statistiques et graphiques
+    ├── savings/            objectifs d'épargne
+    ├── debts_loans/        dettes, prêts et remboursements
+    ├── wallets/            portefeuilles
+    ├── budget/             budget mensuel, catégories et limites
+    ├── security/           PIN et verrouillage
+    ├── backup/             sauvegarde et export
+    └── settings/           menus, préférences et pages d'information
 ```
 
-Les fonctionnalités sont regroupées par domaine dans `features/`. Les services et la base de données partagés se trouvent dans `core/`.
+Règles de rangement :
+
+- Une fonctionnalité a son dossier dans `features/` : les écrans à la racine, leurs cartes et dialogues dans `widgets/`.
+- Un widget utilisé par plusieurs fonctionnalités va dans `shared/widgets/`.
+- Les services et la base de données partagés restent dans `core/`.
+- Les montants et les dates s'affichent avec `formatFcfa` et `formatDate` (`core/utils/`), sans copie locale.
+- Les tests des fonctionnalités, de `core/` et de `shared/` suivent les mêmes dossiers dans `test/`.
 
 ### 8.3 Navigation
 

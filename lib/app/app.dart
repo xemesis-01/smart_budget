@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/preferences/app_preferences.dart';
-import '../core/security/app_lock_gate.dart';
+import '../features/security/app_lock_gate.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 

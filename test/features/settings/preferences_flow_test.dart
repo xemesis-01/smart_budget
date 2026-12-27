@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_budget/app/theme/app_theme.dart';
 import 'package:smart_budget/core/preferences/app_preferences.dart';
-import 'package:smart_budget/features/settings/presentation/preferences_screen.dart';
-import 'package:smart_budget/features/settings/presentation/security_screen.dart';
+import 'package:smart_budget/features/settings/preferences_screen.dart';
+import 'package:smart_budget/features/security/security_screen.dart';
 
 import '../../support/flow_helpers.dart';
 

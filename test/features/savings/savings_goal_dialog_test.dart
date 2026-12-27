@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_budget/core/database/services/savings_service.dart';
 import 'package:smart_budget/core/utils/date_format.dart';
-import 'package:smart_budget/features/savings/presentation/savings_goal_dialog.dart';
+import 'package:smart_budget/features/savings/widgets/savings_goal_dialog.dart';
 
 void main() {
   Future<SavingsGoalInput? Function()> open(

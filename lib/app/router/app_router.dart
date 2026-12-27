@@ -2,16 +2,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/home/presentation/home_screen.dart';
-import '../../features/activities/presentation/activities_screen.dart';
-import '../../features/activities/presentation/income_form_screen.dart';
-import '../../features/activities/presentation/expense_form_screen.dart';
-import '../../features/statistics/presentation/statistics_screen.dart';
-import '../../features/savings/presentation/savings_screen.dart';
-import '../../features/debts_loans/presentation/debt_loans_screen.dart';
-import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/settings/presentation/wallets_screen.dart';
-import '../../features/settings/presentation/monthly_budget_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/activities/activities_screen.dart';
+import '../../features/activities/income_form_screen.dart';
+import '../../features/activities/expense_form_screen.dart';
+import '../../features/statistics/statistics_screen.dart';
+import '../../features/savings/savings_screen.dart';
+import '../../features/debts_loans/debt_loans_screen.dart';
+import '../../features/settings/settings_screen.dart';
+import '../../features/wallets/wallets_screen.dart';
+import '../../features/budget/monthly_budget_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',

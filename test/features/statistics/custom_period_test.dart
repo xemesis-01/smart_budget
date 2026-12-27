@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_budget/core/utils/date_format.dart';
-import 'package:smart_budget/features/statistics/presentation/statistics_screen.dart';
+import 'package:smart_budget/features/statistics/statistics_screen.dart';
 
 import '../../support/flow_helpers.dart';
 
