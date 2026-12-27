@@ -31,32 +31,15 @@ class AboutScreen extends StatelessWidget {
           children: [
             const SizedBox(height: 20),
 
-            Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: Colors.white,
-                size: 46,
-              ),
+            Image.asset(
+              Theme.of(context).brightness == Brightness.dark
+                  ? 'assets/images/logo_dark.png'
+                  : 'assets/images/logo_light.png',
+              width: 220,
+              semanticLabel: 'Smart Budget',
             ),
 
             const SizedBox(height: 18),
-
-            Text(
-              'Smart Budget',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w700,
-                color: context.palette.text,
-              ),
-            ),
-
-            const SizedBox(height: 6),
 
             Text(
               'Version 1.0.0',
