@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/chart_buckets.dart';
 import '../app_database.dart';
 
 class CategoryExpenseTotal {
@@ -127,27 +128,15 @@ class StatisticsService {
       );
 
     return query.watch().map((transactions) {
-      final buckets = <DateTime, List<int>>{};
-      var cursor = monthlyBuckets
-          ? DateTime(start.year, start.month)
-          : DateTime(start.year, start.month, start.day);
-      final limit = monthlyBuckets
-          ? DateTime(end.year, end.month)
-          : DateTime(end.year, end.month, end.day);
-
-      while (cursor.isBefore(limit)) {
-        buckets[cursor] = [0, 0];
-        cursor = monthlyBuckets
-            ? DateTime(cursor.year, cursor.month + 1)
-            : cursor.add(const Duration(days: 1));
-      }
+      final buckets = {
+        for (final bucket
+            in chartBuckets(start: start, end: end, monthly: monthlyBuckets))
+          bucket: [0, 0],
+      };
 
       for (final transaction in transactions) {
-        final date = transaction.date;
-        final key = monthlyBuckets
-            ? DateTime(date.year, date.month)
-            : DateTime(date.year, date.month, date.day);
-        final totals = buckets[key];
+        final totals =
+            buckets[chartBucketOf(transaction.date, monthly: monthlyBuckets)];
         if (totals == null) continue;
         if (transaction.type == 'income') {
           totals[0] += transaction.amount;

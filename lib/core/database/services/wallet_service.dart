@@ -32,6 +32,10 @@ class WalletBalance {
   });
 }
 
+/// Longest texts accepted by the `wallets` table.
+const maxWalletNameLength = 80;
+const maxWalletTypeLength = 30;
+
 class WalletService {
   final AppDatabase database;
 

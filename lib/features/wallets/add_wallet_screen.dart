@@ -132,6 +132,7 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
 
               TextFormField(
                 controller: nameController,
+                maxLength: maxWalletNameLength,
                 decoration: InputDecoration(
                   hintText: 'Ex : Mon compte Orange Money',
                   filled: true,
@@ -143,6 +144,10 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Veuillez saisir un nom.';
+                  }
+                  // The field counts an emoji once, the table twice.
+                  if (value.trim().length > maxWalletNameLength) {
+                    return 'Ce nom est trop long.';
                   }
                   return null;
                 },
@@ -183,16 +188,21 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: customTypeController,
-                  maxLength: 40,
+                  maxLength: maxWalletTypeLength,
                   decoration: InputDecoration(
                     hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
                     filled: true,
                     fillColor: context.palette.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Veuillez préciser le type.'
-                      : null,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Veuillez préciser le type.';
+                    }
+                    return value.trim().length > maxWalletTypeLength
+                        ? 'Ce type est trop long.'
+                        : null;
+                  },
                 ),
               ],
 

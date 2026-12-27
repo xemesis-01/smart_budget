@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/chart_buckets.dart';
 import '../app_database.dart';
 import 'wallet_service.dart';
 
@@ -171,20 +172,12 @@ class SavingsService {
     ''', variables: [Variable.withDateTime(end)],
       readsFrom: {database.savingsTransactions}).watch().map((rows) {
       var openingBalance = 0;
-      final changes = <DateTime, int>{};
+      final changes = {
+        for (final bucket
+            in chartBuckets(start: start, end: end, monthly: monthlyBuckets))
+          bucket: 0,
+      };
       var hasPeriodMovement = false;
-      var cursor = monthlyBuckets
-          ? DateTime(start.year, start.month)
-          : DateTime(start.year, start.month, start.day);
-      final limit = monthlyBuckets
-          ? DateTime(end.year, end.month)
-          : DateTime(end.year, end.month, end.day);
-      while (cursor.isBefore(limit)) {
-        changes[cursor] = 0;
-        cursor = monthlyBuckets
-            ? DateTime(cursor.year, cursor.month + 1)
-            : cursor.add(const Duration(days: 1));
-      }
       for (final row in rows) {
         final date = row.read<DateTime>('date');
         final amount = row.read<int>('amount');
@@ -193,9 +186,7 @@ class SavingsService {
         if (date.isBefore(start)) {
           openingBalance += signed;
         } else {
-          final key = monthlyBuckets
-              ? DateTime(date.year, date.month)
-              : DateTime(date.year, date.month, date.day);
+          final key = chartBucketOf(date, monthly: monthlyBuckets);
           if (changes.containsKey(key)) {
             changes[key] = changes[key]! + signed;
             hasPeriodMovement = true;

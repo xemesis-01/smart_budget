@@ -92,16 +92,22 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
-                maxLength: 60,
+                maxLength: maxWalletNameLength,
                 decoration: InputDecoration(
                   hintText: 'Ex : Mon compte Orange Money',
                   filled: true,
                   fillColor: context.palette.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Veuillez saisir un nom.'
-                    : null,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Veuillez saisir un nom.';
+                  }
+                  // The field counts an emoji once, the table twice.
+                  return value.trim().length > maxWalletNameLength
+                      ? 'Ce nom est trop long.'
+                      : null;
+                },
               ),
               const SizedBox(height: 20),
               const Text('Type de portefeuille', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -129,16 +135,21 @@ class _EditWalletScreenState extends State<EditWalletScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _customTypeController,
-                  maxLength: 40,
+                  maxLength: maxWalletTypeLength,
                   decoration: InputDecoration(
                     hintText: 'Ex : Caisse, épargne, portefeuille crypto...',
                     filled: true,
                     fillColor: context.palette.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  validator: (value) => _selectedType == 'Autre' && (value == null || value.trim().isEmpty)
-                      ? 'Veuillez préciser le type.'
-                      : null,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Veuillez préciser le type.';
+                    }
+                    return value.trim().length > maxWalletTypeLength
+                        ? 'Ce type est trop long.'
+                        : null;
+                  },
                 ),
               ],
               const SizedBox(height: 32),

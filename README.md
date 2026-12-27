@@ -215,6 +215,7 @@ Rappels et notifications :
 
 - Rappels locaux associés aux échéances.
 - Le comportement retenu prévoit des rappels configurables avant l'échéance et le jour même.
+- Le rappel de retard commence le lendemain de l'échéance, à 9 h. Il est programmé sur six jours, puis chaque jour dès que l'application est rouverte.
 - Les notifications doivent être activées par défaut, avec la possibilité de modifier les préférences par la suite.
 
 ### 3.7 Statistiques

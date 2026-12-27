@@ -32,8 +32,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final now = DateTime.now();
     switch (selectedPeriod) {
       case 'Semaine':
-        final today = DateTime(now.year, now.month, now.day);
-        return today.subtract(Duration(days: today.weekday - 1));
+        return DateTime(now.year, now.month, now.day - now.weekday + 1);
       case 'Année':
         return DateTime(now.year);
       case 'Personnalisée':
@@ -47,9 +46,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final now = DateTime.now();
     switch (selectedPeriod) {
       case 'Semaine':
-        final today = DateTime(now.year, now.month, now.day);
-        return today.subtract(Duration(days: today.weekday - 1))
-            .add(const Duration(days: 7));
+        return DateTime(now.year, now.month, now.day - now.weekday + 8);
       case 'Année':
         return DateTime(now.year + 1);
       case 'Personnalisée':
