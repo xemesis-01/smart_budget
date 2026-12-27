@@ -687,9 +687,11 @@ Les validations rapportées pendant le développement comprennent :
 
 - Analyse statique Flutter sans problème à plusieurs étapes, dont après les derniers changements du module Épargne.
 - Tests PIN réussis.
-- Suite `flutter test` validée à cinq tests lors d'une étape précédente.
+- Suite `flutter test` validée à 79 tests le 27 décembre 2026.
 - Tests automatisés du service dettes/prêts présents dans `test/core/database/debt_loan_service_test.dart`.
 - Tests sur appareil Android physique.
+
+Le workflow GitHub Actions `Tests` lance `flutter analyze` et `flutter test` à chaque push, sur toutes les branches. Il relance aussi les tests des graphiques dans le fuseau de Paris, car les erreurs de changement d'heure n'apparaissent pas à Bamako ou Dakar.
 
 Ces résultats sont des validations datées du développement ; il faut relancer `flutter analyze` et `flutter test` après chaque modification significative et avant une livraison.
 
