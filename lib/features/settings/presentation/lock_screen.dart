@@ -1,6 +1,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import '../../../core/security/pin_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class LockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
@@ -94,21 +95,21 @@ class _LockScreenState extends State<LockScreen> {
         height: 68,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: context.palette.neutralSurface,
           shape: BoxShape.circle,
         ),
         child: value == 'delete'
-            ? const Icon(
+            ? Icon(
                 Icons.backspace_outlined,
-                color: Color(0xFF172033),
+                color: context.palette.text,
                 size: 24,
               )
             : Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF172033),
+                  color: context.palette.text,
                 ),
               ),
       ),
@@ -118,7 +119,7 @@ class _LockScreenState extends State<LockScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -126,30 +127,30 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.account_balance_wallet_rounded,
-                  color: Color(0xFF2563EB),
+                  color: context.palette.accent,
                   size: 58,
                 ),
                 const SizedBox(height: 20),
 
-                const Text(
+                Text(
                   'Smart Budget',
                   style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF172033),
+                    color: context.palette.text,
                   ),
                 ),
 
                 const SizedBox(height: 10),
 
-                const Text(
+                Text(
                   'Saisissez votre code PIN pour continuer',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: Color(0xFF64748B),
+                    color: context.palette.secondaryText,
                   ),
                 ),
 
@@ -169,7 +170,7 @@ class _LockScreenState extends State<LockScreen> {
                         shape: BoxShape.circle,
                         color: index < enteredPin.length
                             ? const Color(0xFF2563EB)
-                            : const Color(0xFFCBD5E1),
+                            : context.palette.track,
                       ),
                     ),
                   ),
@@ -181,8 +182,8 @@ class _LockScreenState extends State<LockScreen> {
                   Text(
                     errorMessage!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFDC2626),
+                    style: TextStyle(
+                      color: context.palette.alert,
                       fontSize: 13,
                     ),
                   ),

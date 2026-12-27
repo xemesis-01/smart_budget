@@ -7,6 +7,7 @@ import 'export_screen.dart';
 import 'financial_management_screen.dart';
 import 'preferences_screen.dart';
 import 'security_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -14,16 +15,16 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Paramètres',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -31,11 +32,11 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Personnalisez votre application',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             const SizedBox(height: 24),
@@ -43,7 +44,7 @@ class SettingsScreen extends StatelessWidget {
             _SettingsSection(
               icon: Icons.shield_outlined,
               title: 'Sécurité',
-              subtitle: 'PIN, biométrie et verrouillage',
+              subtitle: 'Code PIN et verrouillage',
               onTap: () {
                 Navigator.push(
                   context,
@@ -153,10 +154,10 @@ class _SettingsSection extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: const Color(0xFFD8E1ED),
+              color: context.palette.border,
             ),
             boxShadow: [
               BoxShadow(
@@ -172,12 +173,12 @@ class _SettingsSection extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: context.palette.infoSurface,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(
                   icon,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.accent,
                   size: 23,
                 ),
               ),
@@ -188,26 +189,26 @@ class _SettingsSection extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF172033),
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: context.palette.secondaryText,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF94A3B8),
+                color: context.palette.mutedText,
               ),
             ],
           ),

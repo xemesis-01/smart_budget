@@ -2,9 +2,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/security/pin_service.dart';
+import '../../../app/theme/app_palette.dart';
 
 class ChangePinScreen extends StatefulWidget {
-  const ChangePinScreen({super.key});
+  final VoidCallback? onPinCreated;
+
+  const ChangePinScreen({super.key, this.onPinCreated});
 
   @override
   State<ChangePinScreen> createState() => _ChangePinScreenState();
@@ -68,10 +71,10 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
         const SizedBox(height: 8),
@@ -89,37 +92,37 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           decoration: InputDecoration(
             counterText: '',
             hintText: '••••',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               letterSpacing: 8,
-              color: Color(0xFF94A3B8),
+              color: context.palette.mutedText,
             ),
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: context.palette.background,
             suffixIcon: IconButton(
               onPressed: onToggleVisibility,
               icon: Icon(
                 obscureText
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
-                color: const Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFD8E1ED),
+              borderSide: BorderSide(
+                color: context.palette.border,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFD8E1ED),
+              borderSide: BorderSide(
+                color: context.palette.border,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFF2563EB),
+              borderSide: BorderSide(
+                color: context.palette.accent,
                 width: 1.5,
               ),
             ),
@@ -172,7 +175,11 @@ Future<void> _validateForm() async {
       ),
     );
 
-    Navigator.pop(context);
+    if (widget.onPinCreated != null) {
+      widget.onPinCreated!();
+    } else {
+      Navigator.pop(context);
+    }
   } catch (e) {
     if (!mounted) return;
 
@@ -188,16 +195,16 @@ Future<void> _validateForm() async {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           hasExistingPin ? 'Modifier le code PIN' : 'Créer mon code PIN',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -211,17 +218,17 @@ Future<void> _validateForm() async {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: context.palette.infoSurface,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: const Color(0xFFBFDBFE),
+                    color: context.palette.infoBorder,
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.lock_outline_rounded,
-                      color: Color(0xFF2563EB),
+                      color: context.palette.accent,
                       size: 28,
                     ),
                     SizedBox(width: 14),
@@ -231,7 +238,7 @@ Future<void> _validateForm() async {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: Color(0xFF1E3A8A),
+                          color: context.palette.infoText,
                         ),
                       ),
                     ),

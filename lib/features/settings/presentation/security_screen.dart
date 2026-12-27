@@ -1,7 +1,9 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/preferences/app_preferences.dart';
 import 'change_pin_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key});
@@ -11,22 +13,35 @@ class SecurityScreen extends StatefulWidget {
 }
 
 class _SecurityScreenState extends State<SecurityScreen> {
-  bool biometricEnabled = false;
-  String lockDuration = '1 minute';
+  Future<void> _setLockDelay(LockDelay delay) async {
+    try {
+      final saving = AppPreferencesStore.update(
+        AppPreferencesStore.current.copyWith(lockDelay: delay),
+      );
+      setState(() {});
+      await saving;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d’enregistrer ce délai.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Sécurité',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
+            color: context.palette.text,
           ),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -34,11 +49,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Protégez vos données financières',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF64748B),
+                color: context.palette.secondaryText,
               ),
             ),
             const SizedBox(height: 24),
@@ -62,10 +77,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: const Color(0xFFD8E1ED),
+                  color: context.palette.border,
                 ),
               ),
               child: Row(
@@ -74,80 +89,17 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: context.palette.infoSurface,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(
-                      Icons.fingerprint_rounded,
-                      color: Color(0xFF2563EB),
-                      size: 25,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Biométrie',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF172033),
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Déverrouiller avec votre empreinte',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: biometricEnabled,
-                    activeTrackColor: const Color(0xFF2563EB),
-                    onChanged: (value) {
-                      setState(() {
-                        biometricEnabled = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFFD8E1ED),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.timer_outlined,
-                      color: Color(0xFF2563EB),
+                      color: context.palette.accent,
                       size: 24,
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -156,7 +108,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF172033),
+                            color: context.palette.text,
                           ),
                         ),
                         SizedBox(height: 5),
@@ -164,39 +116,35 @@ class _SecurityScreenState extends State<SecurityScreen> {
                           'Délai avant le verrouillage',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: context.palette.secondaryText,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  DropdownButton<String>(
-                    value: lockDuration,
+                  DropdownButton<LockDelay>(
+                    value: AppPreferencesStore.current.lockDelay,
                     underline: const SizedBox(),
                     items: const [
                       DropdownMenuItem(
-                        value: 'Immédiat',
+                        value: LockDelay.immediate,
                         child: Text('Immédiat'),
                       ),
                       DropdownMenuItem(
-                        value: '30 secondes',
+                        value: LockDelay.thirtySeconds,
                         child: Text('30 s'),
                       ),
                       DropdownMenuItem(
-                        value: '1 minute',
+                        value: LockDelay.oneMinute,
                         child: Text('1 min'),
                       ),
                       DropdownMenuItem(
-                        value: '5 minutes',
+                        value: LockDelay.fiveMinutes,
                         child: Text('5 min'),
                       ),
                     ],
                     onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          lockDuration = value;
-                        });
-                      }
+                      if (value != null) _setLockDelay(value);
                     },
                   ),
                 ],
@@ -230,10 +178,10 @@ class _SecurityCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: const Color(0xFFD8E1ED),
+            color: context.palette.border,
           ),
         ),
         child: Row(
@@ -242,12 +190,12 @@ class _SecurityCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.infoSurface,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
-                color: const Color(0xFF2563EB),
+                color: context.palette.accent,
                 size: 24,
               ),
             ),
@@ -258,26 +206,26 @@ class _SecurityCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF172033),
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: context.palette.secondaryText,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFF94A3B8),
+              color: context.palette.mutedText,
             ),
           ],
         ),

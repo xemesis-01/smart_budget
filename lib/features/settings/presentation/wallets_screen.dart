@@ -1,9 +1,10 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/wallet_service.dart';
 import 'add_wallet_screen.dart';
+import 'wallet_detail_screen.dart';
+import '../../../app/theme/app_palette.dart';
 
 class WalletsScreen extends StatefulWidget {
   const WalletsScreen({super.key});
@@ -19,7 +20,6 @@ class _WalletsScreenState extends State<WalletsScreen> {
   @override
   void initState() {
     super.initState();
-
     walletService = WalletService(appDatabase);
     walletStream = walletService.watchWalletsWithBalances();
   }
@@ -27,24 +27,25 @@ class _WalletsScreenState extends State<WalletsScreen> {
   String formatFcfa(int amount) {
     final digits = amount.abs().toString();
     final buffer = StringBuffer();
-
     for (int i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) {
-        buffer.write(' ');
-      }
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(' ');
       buffer.write(digits[i]);
     }
-
     final sign = amount < 0 ? '-' : '';
-
     return '$sign${buffer.toString()} FCFA';
   }
 
   void openAddWalletScreen() {
     Navigator.push(
       context,
+      MaterialPageRoute(builder: (context) => const AddWalletScreen()),
+    );
+  }
+
+  Future<void> _openWallet(WalletBalance wallet) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const AddWalletScreen(),
+        builder: (_) => WalletDetailScreen(wallet: wallet),
       ),
     );
   }
@@ -52,170 +53,102 @@ class _WalletsScreenState extends State<WalletsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Mes portefeuilles',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF172033),
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700, color: context.palette.text),
         ),
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: context.palette.background,
         elevation: 0,
       ),
       body: StreamBuilder<List<WalletBalance>>(
         stream: walletStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(
-                color: Color(0xFF2563EB),
-              ),
-            );
+            return Center(child: CircularProgressIndicator(color: context.palette.accent));
           }
-
           if (snapshot.hasError) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text(
-                  'Impossible de charger les portefeuilles.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFFDC2626),
-                  ),
-                ),
+                child: Text('Impossible de charger les portefeuilles.',
+                    textAlign: TextAlign.center, style: TextStyle(color: context.palette.alert)),
               ),
             );
           }
 
           final wallets = snapshot.data ?? [];
-
-          final totalBalance = wallets.fold<int>(
-            0,
-            (total, wallet) => total + wallet.balance,
-          );
+          final totalBalance = wallets.fold<int>(0, (total, wallet) => total + wallet.balance);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Solde total
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF2563EB),
-                        Color(0xFF1E3A8A),
-                      ],
-                    ),
+                    gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)]),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Solde total',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                        ),
-                      ),
+                      const Text('Solde total', style: TextStyle(color: Colors.white70, fontSize: 14)),
                       const SizedBox(height: 12),
-                      Text(
-                        formatFcfa(totalBalance),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      Text(formatFcfa(totalBalance),
+                          style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Tous vos portefeuilles réunis',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
+                      const Text('Tous vos portefeuilles réunis',
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 28),
-
-                // Titre et bouton
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Mes portefeuilles',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF172033),
-                      ),
-                    ),
+                    Text('Mes portefeuilles',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.palette.text)),
                     IconButton(
                       onPressed: openAddWalletScreen,
-                      icon: const Icon(
-                        Icons.add_circle_outline,
-                        color: Color(0xFF2563EB),
-                        size: 28,
-                      ),
+                      icon: Icon(Icons.add_circle_outline, color: context.palette.accent, size: 28),
                       tooltip: 'Ajouter un portefeuille',
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 16),
-
-                // Liste des portefeuilles
                 if (wallets.isEmpty)
                   _buildEmptyState()
-                else
-                  Column(
-                    children: [
-                      ...wallets.map(
-                        (wallet) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _WalletCard(
-                            wallet: wallet,
-                            balance: formatFcfa(wallet.balance),
-                          ),
-                        ),
+                else ...[
+                  ...wallets.map(
+                    (wallet) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _WalletCard(
+                        wallet: wallet,
+                        balance: formatFcfa(wallet.balance),
+                        onTap: () => _openWallet(wallet),
                       ),
-
-                      const SizedBox(height: 8),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: openAddWalletScreen,
-                          icon: const Icon(Icons.add),
-                          label: const Text(
-                            'Ajouter un portefeuille',
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF2563EB),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
-                            side: const BorderSide(
-                              color: Color(0xFF2563EB),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: openAddWalletScreen,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Ajouter un portefeuille'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.palette.accent,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        side: BorderSide(color: context.palette.accent),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           );
@@ -227,50 +160,28 @@ class _WalletsScreenState extends State<WalletsScreen> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 32,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFD8E1ED),
-        ),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.account_balance_wallet_outlined,
-              color: Color(0xFF2563EB),
-              size: 30,
-            ),
+            decoration: BoxDecoration(color: context.palette.infoSurface, shape: BoxShape.circle),
+            child: Icon(Icons.account_balance_wallet_outlined, color: context.palette.accent, size: 30),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Aucun portefeuille',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF172033),
-            ),
-          ),
+          Text('Aucun portefeuille',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.palette.text)),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Créez votre premier portefeuille pour commencer à organiser votre argent.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: Color(0xFF64748B),
-            ),
+            style: TextStyle(fontSize: 13, height: 1.5, color: context.palette.secondaryText),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -284,9 +195,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
@@ -299,11 +208,9 @@ class _WalletsScreenState extends State<WalletsScreen> {
 class _WalletCard extends StatelessWidget {
   final WalletBalance wallet;
   final String balance;
+  final VoidCallback onTap;
 
-  const _WalletCard({
-    required this.wallet,
-    required this.balance,
-  });
+  const _WalletCard({required this.wallet, required this.balance, required this.onTap});
 
   IconData get walletIcon {
     switch (wallet.type) {
@@ -320,67 +227,47 @@ class _WalletCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: context.palette.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFD8E1ED),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.palette.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: context.palette.infoSurface, shape: BoxShape.circle),
+                child: Icon(walletIcon, color: context.palette.accent, size: 25),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(wallet.name,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.palette.text)),
+                    const SizedBox(height: 5),
+                    Text(wallet.type, style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
+                    const SizedBox(height: 8),
+                    Text(balance,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.palette.accent)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: context.palette.mutedText),
+            ],
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              walletIcon,
-              color: const Color(0xFF2563EB),
-              size: 25,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  wallet.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF172033),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  wallet.type,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  balance,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF2563EB),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
-
