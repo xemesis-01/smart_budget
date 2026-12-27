@@ -7,11 +7,31 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../app_database.dart';
+import '../database_file.dart';
 
 class PreparedBackup {
   const PreparedBackup({required this.file});
 
   final File file;
+}
+
+/// An automatic copy kept in the private folder of the app.
+class WeeklyBackup {
+  const WeeklyBackup({required this.file, required this.createdAt});
+
+  final File file;
+  final DateTime createdAt;
+}
+
+/// The restoration failed after the database was closed. The current data is
+/// kept, but the app must be restarted to use it.
+class RestartRequiredException implements Exception {
+  const RestartRequiredException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'RestartRequiredException: $cause';
 }
 
 class BackupService {
@@ -47,6 +67,29 @@ class BackupService {
     }
 
     return hasBackupFile ? lastBackup : null;
+  }
+
+  /// Automatic copies that can be restored, most recent first.
+  static Future<List<WeeklyBackup>> getWeeklyBackups() async {
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final weeklyDirectory = Directory(
+      p.join(documentsDirectory.path, 'weekly_backups'),
+    );
+    if (!await weeklyDirectory.exists()) return [];
+
+    final backups = <WeeklyBackup>[];
+    await for (final entity in weeklyDirectory.list()) {
+      if (entity is! File || await entity.length() == 0) continue;
+      final match = RegExp(
+        r'^smart_budget_weekly_(\d{8})_(\d{6})_\d+\.sqlite$',
+      ).firstMatch(p.basename(entity.path));
+      if (match == null) continue;
+      backups.add(WeeklyBackup(
+        file: entity,
+        createdAt: DateTime.parse('${match[1]}T${match[2]}'),
+      ));
+    }
+    return backups..sort((a, b) => b.file.path.compareTo(a.file.path));
   }
 
   static Future<void> createWeeklyBackupIfDue({
@@ -181,6 +224,14 @@ class BackupService {
 
     if (selectedFile == null) return null;
 
+    return _prepare(selectedFile.readAsByteStream());
+  }
+
+  /// Checks a copy of [backup]; the automatic copy itself is never modified.
+  static Future<PreparedBackup> prepareWeeklyRestore(WeeklyBackup backup) =>
+      _prepare(backup.file.openRead());
+
+  static Future<PreparedBackup> _prepare(Stream<List<int>> content) async {
     final directory = await getApplicationDocumentsDirectory();
     final timestamp = DateTime.now().microsecondsSinceEpoch;
     final stagedFile = File(
@@ -190,7 +241,7 @@ class BackupService {
     try {
       final sink = stagedFile.openWrite();
       try {
-        await sink.addStream(selectedFile.readAsByteStream());
+        await sink.addStream(content);
         await sink.flush();
       } finally {
         await sink.close();
@@ -307,21 +358,43 @@ class BackupService {
     required PreparedBackup backup,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
-    final databaseFile = File(
-      p.join(directory.path, 'smart_budget.sqlite'),
-    );
-    final timestamp = DateTime.now().microsecondsSinceEpoch;
-    final rollbackFile = File(
-      p.join(directory.path, 'smart_budget_before_restore_$timestamp.sqlite'),
-    );
-
-    var originalDatabaseMoved = false;
+    final databaseFile = databaseFileIn(directory);
+    final rollbackFile = newRollbackFileIn(directory);
 
     try {
       if (!await databaseFile.exists()) {
         throw StateError('La base de données actuelle est introuvable.');
       }
 
+      try {
+        await _replaceDatabase(
+          database: database,
+          databaseFile: databaseFile,
+          rollbackFile: rollbackFile,
+          backupFile: backup.file,
+        );
+      } catch (error, stackTrace) {
+        // The connection is closed: only a new start can open the data again.
+        Error.throwWithStackTrace(RestartRequiredException(error), stackTrace);
+      }
+    } finally {
+      try {
+        await discardPreparedBackup(backup);
+      } catch (_) {
+        // A leftover copy must not hide the result of the restoration.
+      }
+    }
+  }
+
+  static Future<void> _replaceDatabase({
+    required AppDatabase database,
+    required File databaseFile,
+    required File rollbackFile,
+    required File backupFile,
+  }) async {
+    var originalDatabaseMoved = false;
+
+    try {
       // Close Drift first so SQLite flushes committed data before the file move.
       await database.close();
 
@@ -330,26 +403,25 @@ class BackupService {
       if (await walFile.exists()) await walFile.delete();
       if (await shmFile.exists()) await shmFile.delete();
 
-      // Keep the current database under a rollback name until replacement succeeds.
+      // Keep the current database under a rollback name until replacement
+      // succeeds. `recoverInterruptedRestore` finds it if the app is killed.
       await databaseFile.rename(rollbackFile.path);
       originalDatabaseMoved = true;
 
-      await backup.file.rename(databaseFile.path);
-
-      // The replacement is complete; the previous database is no longer needed.
-      if (await rollbackFile.exists()) {
-        await rollbackFile.delete();
-      }
+      await backupFile.rename(databaseFile.path);
     } catch (_) {
       if (originalDatabaseMoved && await rollbackFile.exists()) {
-        if (await databaseFile.exists()) {
-          await databaseFile.delete();
-        }
+        if (await databaseFile.exists()) await databaseFile.delete();
         await rollbackFile.rename(databaseFile.path);
       }
       rethrow;
-    } finally {
-      await discardPreparedBackup(backup);
+    }
+
+    // The replacement is complete; the previous database is no longer needed.
+    try {
+      if (await rollbackFile.exists()) await rollbackFile.delete();
+    } catch (_) {
+      // The restored data is in place: a leftover file is not a failure.
     }
   }
 }

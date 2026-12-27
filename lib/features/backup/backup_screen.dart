@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/services/backup_service.dart';
 import '../../app/theme/app_palette.dart';
+import 'widgets/weekly_backups_card.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -18,6 +19,7 @@ class _BackupScreenState extends State<BackupScreen> {
   DateTime? _lastAutomaticBackup;
   bool _isCheckingAutomaticBackup = true;
   bool _automaticBackupCheckFailed = false;
+  List<WeeklyBackup> _weeklyBackups = [];
 
   @override
   void initState() {
@@ -28,8 +30,10 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<void> _loadLastAutomaticBackup() async {
     try {
       final lastBackup = await BackupService.getLastWeeklyBackupDate();
+      final weeklyBackups = await BackupService.getWeeklyBackups();
       if (!mounted) return;
       setState(() {
+        _weeklyBackups = weeklyBackups;
         _lastAutomaticBackup = lastBackup;
         _isCheckingAutomaticBackup = false;
       });
@@ -88,7 +92,30 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
-  Future<void> _restoreBackup() async {
+  Future<void> _showRestartDialog({
+    required String title,
+    required String message,
+  }) =>
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              FilledButton(
+                onPressed: () => SystemNavigator.pop(),
+                child: const Text('Fermer l’application'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Restores [weeklyBackup], or a file chosen by the user when it is null.
+  Future<void> _restoreBackup([WeeklyBackup? weeklyBackup]) async {
     if (_isBackingUp || _isRestoring) return;
 
     setState(() => _isRestoring = true);
@@ -96,7 +123,9 @@ class _BackupScreenState extends State<BackupScreen> {
     PreparedBackup? preparedBackup;
 
     try {
-      preparedBackup = await BackupService.prepareRestore();
+      preparedBackup = weeklyBackup == null
+          ? await BackupService.prepareRestore()
+          : await BackupService.prepareWeeklyRestore(weeklyBackup);
 
       if (preparedBackup == null) return;
       if (!mounted) return;
@@ -105,9 +134,10 @@ class _BackupScreenState extends State<BackupScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Remplacer les données actuelles ?'),
-          content: const Text(
+          content: Text(
             'La restauration remplacera les données financières actuellement '
-            'enregistrées sur cet appareil par celles de la sauvegarde choisie. '
+            'enregistrées sur cet appareil par celles de la sauvegarde '
+            '${weeklyBackup == null ? 'choisie' : 'du ${_formatBackupDate(weeklyBackup.createdAt)}'}. '
             'Le PIN de sécurité ne sera pas modifié.',
           ),
           actions: [
@@ -135,26 +165,20 @@ class _BackupScreenState extends State<BackupScreen> {
 
       if (!mounted) return;
 
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => PopScope(
-          canPop: false,
-          child: AlertDialog(
-            title: const Text('Restauration terminée'),
-            content: const Text(
-              'Les données ont été restaurées. Smart Budget doit maintenant '
-              'se fermer pour recharger correctement la base de données. '
-              'Rouvrez l’application ensuite.',
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => SystemNavigator.pop(),
-                child: const Text('Fermer l’application'),
-              ),
-            ],
-          ),
-        ),
+      await _showRestartDialog(
+        title: 'Restauration terminée',
+        message: 'Les données ont été restaurées. Smart Budget doit maintenant '
+            'se fermer pour recharger correctement la base de données. '
+            'Rouvrez l’application ensuite.',
+      );
+    } on RestartRequiredException {
+      if (!mounted) return;
+
+      await _showRestartDialog(
+        title: 'Restauration impossible',
+        message: 'La sauvegarde n’a pas été restaurée. Vos données actuelles '
+            'sont conservées, mais Smart Budget doit se fermer pour les '
+            'rouvrir. Relancez l’application ensuite.',
       );
     } catch (_) {
       if (!mounted) return;
@@ -272,6 +296,15 @@ class _BackupScreenState extends State<BackupScreen> {
               buttonLabel: _isRestoring ? 'Vérification...' : 'Restaurer',
               onTap: _isBackingUp || _isRestoring ? null : _restoreBackup,
             ),
+            if (_weeklyBackups.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              WeeklyBackupsCard(
+                backups: _weeklyBackups,
+                formatDate: _formatBackupDate,
+                onRestore:
+                    _isBackingUp || _isRestoring ? null : _restoreBackup,
+              ),
+            ],
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(16),

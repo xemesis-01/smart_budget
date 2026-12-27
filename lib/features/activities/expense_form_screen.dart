@@ -11,6 +11,7 @@ import '../../core/database/services/transaction_service.dart';
 import '../../core/database/services/wallet_service.dart';
 import '../../core/notifications/budget_alert_service.dart';
 import '../../core/utils/money_format.dart';
+import '../../core/utils/money_input.dart';
 import 'widgets/category_limit_notice.dart';
 import '../../shared/widgets/category_name_dialog.dart';
 import '../../app/theme/app_palette.dart';
@@ -32,8 +33,15 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _categoryService = ExpenseCategoryService(appDatabase);
   final _limitService = CategoryLimitService(appDatabase);
 
+  // Kept across builds: a new stream would briefly bring back old data.
+  late final _categories = _categoryService.watchCategoriesByUsage();
+  late final _wallets = _walletService.watchWalletsWithBalances();
+
   int? _selectedWalletId;
   String? _selectedCategoryName;
+
+  /// Just created here, and not yet in the list received from the database.
+  String? _pendingCategoryName;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
 
@@ -71,10 +79,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     try {
       await _categoryService.addCategory(name);
       if (!mounted) return;
-      setState(() => _selectedCategoryName = name.trim().replaceAll(
-            RegExp(r'\s+'),
-            ' ',
-          ));
+      setState(() {
+        _selectedCategoryName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+        _pendingCategoryName = _selectedCategoryName;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Catégorie ajoutée avec succès.')),
       );
@@ -103,9 +111,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final amount = int.parse(
-      _amountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
+    final amount = parseAmount(_amountController.text)!;
     final walletId = _selectedWalletId;
     final category = _selectedCategoryName;
     if (walletId == null || category == null) return;
@@ -153,7 +159,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       appBar: AppBar(title: const Text('Ajouter une dépense')),
       body: SafeArea(
         child: StreamBuilder<List<ExpenseCategoryUsage>>(
-          stream: _categoryService.watchCategoriesByUsage(),
+          stream: _categories,
           builder: (context, categorySnapshot) {
             final categories =
                 categorySnapshot.data ?? const <ExpenseCategoryUsage>[];
@@ -169,19 +175,24 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            if (_selectedCategoryName == null && categories.isNotEmpty) {
-              _selectedCategoryName = categories.first.category.name;
-            }
-            if (_selectedCategoryName != null &&
-                !categories.any(
-                  (item) => item.category.name == _selectedCategoryName,
-                )) {
+            final isListed = categories.any(
+              (item) => item.category.name == _selectedCategoryName,
+            );
+            if (isListed) {
+              _pendingCategoryName = null;
+            } else if (_selectedCategoryName == null ||
+                _selectedCategoryName != _pendingCategoryName) {
               _selectedCategoryName =
                   categories.isEmpty ? null : categories.first.category.name;
             }
+            // The dropdown only accepts a value that is in its list.
+            final listedCategoryName =
+                _selectedCategoryName == _pendingCategoryName
+                    ? null
+                    : _selectedCategoryName;
 
             return StreamBuilder<List<WalletBalance>>(
-              stream: _walletService.watchWalletsWithBalances(),
+              stream: _wallets,
               builder: (context, walletSnapshot) {
                 final wallets =
                     walletSnapshot.data ?? const <WalletBalance>[];
@@ -266,11 +277,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            final amount = int.tryParse(
-                              (value ?? '').replaceAll(RegExp(r'[^0-9]'), ''),
-                            );
-                            if (amount == null || amount <= 0) {
-                              return 'Saisis un montant supérieur à zéro.';
+                            if (parseAmount(value ?? '') == null) {
+                              return 'Saisis un montant entier, supérieur à zéro.';
                             }
                             return null;
                           },
@@ -285,7 +293,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
-                          initialValue: _selectedCategoryName,
+                          initialValue: listedCategoryName,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             border: OutlineInputBorder(),

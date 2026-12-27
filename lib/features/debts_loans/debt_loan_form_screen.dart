@@ -5,6 +5,7 @@ import '../../core/database/services/debt_loan_service.dart';
 import '../../core/notifications/debt_loan_notification_service.dart';
 import '../../app/theme/app_palette.dart';
 import '../../core/utils/date_format.dart';
+import '../../core/utils/money_input.dart';
 
 class DebtLoanFormScreen extends StatefulWidget {
   final String initialType;
@@ -76,7 +77,7 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final amount = int.parse(_amountController.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    final amount = parseAmount(_amountController.text)!;
     setState(() => _saving = true);
 
     try {
@@ -216,9 +217,9 @@ class _DebtLoanFormScreenState extends State<DebtLoanFormScreen> {
                   fillColor: context.palette.surface,
                 ),
                 validator: (value) {
-                  final amount = int.tryParse((value ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
-                  if (amount == null || amount <= 0) {
-                    return 'Saisis un montant supérieur à zéro.';
+                  final amount = parseAmount(value ?? '');
+                  if (amount == null) {
+                    return 'Saisis un montant entier, supérieur à zéro.';
                   }
                   if (amount < (widget.dossier?.repaidAmount ?? 0)) {
                     return 'Le montant ne peut pas être inférieur au total déjà remboursé.';

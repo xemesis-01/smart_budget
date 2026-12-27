@@ -7,6 +7,7 @@ import '../../core/database/services/transaction_service.dart';
 import '../../core/database/services/wallet_service.dart';
 import '../../app/theme/app_palette.dart';
 import '../../core/utils/date_format.dart';
+import '../../core/utils/money_input.dart';
 
 class IncomeFormScreen extends StatefulWidget {
   const IncomeFormScreen({super.key});
@@ -21,6 +22,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
   final _descriptionController = TextEditingController();
   final _walletService = WalletService(appDatabase);
   final _transactionService = TransactionService(appDatabase);
+  late final _wallets = _walletService.watchWalletsWithBalances();
 
   int? _selectedWalletId;
   DateTime _selectedDate = DateTime.now();
@@ -52,9 +54,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
   Future<void> _saveIncome() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final amount = int.parse(
-      _amountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
+    final amount = parseAmount(_amountController.text)!;
     final walletId = _selectedWalletId;
     if (walletId == null) return;
 
@@ -90,7 +90,7 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
       appBar: AppBar(title: const Text('Ajouter un revenu')),
       body: SafeArea(
         child: StreamBuilder<List<WalletBalance>>(
-          stream: _walletService.watchWalletsWithBalances(),
+          stream: _wallets,
           builder: (context, snapshot) {
             final wallets = snapshot.data ?? const <WalletBalance>[];
 
@@ -171,11 +171,8 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
-                        final amount = int.tryParse(
-                          (value ?? '').replaceAll(RegExp(r'[^0-9]'), ''),
-                        );
-                        if (amount == null || amount <= 0) {
-                          return 'Saisis un montant supérieur à zéro.';
+                        if (parseAmount(value ?? '') == null) {
+                          return 'Saisis un montant entier, supérieur à zéro.';
                         }
                         return null;
                       },

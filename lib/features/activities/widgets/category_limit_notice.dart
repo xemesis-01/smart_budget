@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/services/category_limit_service.dart';
 import '../../../core/utils/money_format.dart';
+import '../../../core/utils/money_input.dart';
 import '../../../app/theme/app_palette.dart';
 
 /// Shows what is left of a category limit while an expense is being entered.
@@ -52,10 +53,7 @@ class _CategoryLimitNoticeState extends State<CategoryLimitNotice> {
         return ValueListenableBuilder<TextEditingValue>(
           valueListenable: widget.amountController,
           builder: (context, value, _) {
-            final amount = int.tryParse(
-                  value.text.replaceAll(RegExp(r'[^0-9]'), ''),
-                ) ??
-                0;
+            final amount = parseAmount(value.text) ?? 0;
             final exceeded = status.exceededWith(amount);
             return Padding(
               padding: const EdgeInsets.only(top: 8),

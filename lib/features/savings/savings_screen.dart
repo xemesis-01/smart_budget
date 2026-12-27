@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -22,6 +24,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
   final SavingsService savingsService = SavingsService(appDatabase);
   final WalletService walletService = WalletService(appDatabase);
   late Future<void> loading;
+  StreamSubscription<List<WalletBalance>>? _walletSubscription;
 
   int totalSaved = 0;
   List<SavingsGoalBalance> goals = [];
@@ -32,6 +35,21 @@ class _SavingsScreenState extends State<SavingsScreen> {
   void initState() {
     super.initState();
     loading = _load();
+    // This tab stays alive while money moves in the other ones.
+    _walletSubscription = walletService.watchWalletsWithBalances().listen(
+      (balances) {
+        setState(() => wallets = balances);
+        // Recent operations show the names of the wallets.
+        unawaited(_load().catchError((_) {}));
+      },
+      onError: (_) => _message('Impossible de charger les portefeuilles.'),
+    );
+  }
+
+  @override
+  void dispose() {
+    _walletSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -39,14 +57,12 @@ class _SavingsScreenState extends State<SavingsScreen> {
       savingsService.getTotalSaved(),
       savingsService.getGoals(),
       savingsService.getRecentOperations(),
-      walletService.watchWalletsWithBalances().first,
     ]);
     if (!mounted) return;
     setState(() {
       totalSaved = results[0] as int;
       goals = results[1] as List<SavingsGoalBalance>;
       operations = results[2] as List<SavingsOperation>;
-      wallets = results[3] as List<WalletBalance>;
     });
   }
 

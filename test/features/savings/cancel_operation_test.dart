@@ -34,6 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('0 % atteint'), findsOneWidget);
+    await closeScreen(tester);
   });
 
   testWidgets('annuler un remboursement après avoir saisi un montant',

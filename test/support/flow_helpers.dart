@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Makes the shared `appDatabase` open its file in a new temporary folder.
@@ -45,4 +46,10 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Removes the screen, then lets Drift release the streams it was watching.
+Future<void> closeScreen(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await settleDatabase(tester);
 }
